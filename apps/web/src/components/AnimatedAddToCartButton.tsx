@@ -147,6 +147,9 @@ export interface AnimatedAddToCartButtonProps {
   radius?: number | CornerRadii
   background?: string
   hoverBackground?: string
+  /** Colours once the tea is in the cart and the label reads "Add more", so the change is visible at a glance. */
+  repeatBackground?: string
+  repeatHoverBackground?: string
 }
 
 export default function AnimatedAddToCartButton({
@@ -160,6 +163,8 @@ export default function AnimatedAddToCartButton({
   radius = DEFAULT_RADII,
   background = '#000',
   hoverBackground = '#262626',
+  repeatBackground = '#4a7333',
+  repeatHoverBackground = '#3d5f2a',
 }: AnimatedAddToCartButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const bgPathRef = useRef<SVGPathElement>(null)
@@ -308,7 +313,12 @@ export default function AnimatedAddToCartButton({
       type="button"
       onClick={handleClick}
       className={`group/atc relative isolate inline-flex cursor-pointer select-none items-center justify-center text-white ${className}`}
-      style={{ '--atc-bg': background, '--atc-bg-hover': hoverBackground } as CSSProperties}
+      style={
+        {
+          '--atc-bg': hasAdded ? repeatBackground : background,
+          '--atc-bg-hover': hasAdded ? repeatHoverBackground : hoverBackground,
+        } as CSSProperties
+      }
     >
       {/* 1. Background. Until measured, the clip layer paints the shape instead. */}
       {size && (
