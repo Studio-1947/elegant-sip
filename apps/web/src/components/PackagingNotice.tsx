@@ -9,7 +9,7 @@ export default function PackagingNotice({ className = '', compact = false }: { c
   if (compact)
     return (
       <p role="note" className={`max-w-2xl mx-auto rounded-full border border-[#b0782e]/25 bg-[#fdf6ea] px-4 py-2 text-center text-xs leading-relaxed text-[#4a584a] ${className}`}>
-        <span className="font-bold text-[#9a6522]">Packaging update:</span> your order may arrive in transitional packaging. The tea inside is unchanged.
+        <span className="font-bold text-[#9a6522]">Packaging update:</span> your order may arrive in a temporary pack. The tea inside is the same.
       </p>
     )
   return (
@@ -25,10 +25,9 @@ export default function PackagingNotice({ className = '', compact = false }: { c
         </svg>
       </span>
       <div>
-        <p className="text-[11px] font-mono font-bold tracking-[0.2em] uppercase text-[#9a6522]">Dear Valued Customer</p>
+        <p className="text-[11px] font-mono font-bold tracking-[0.2em] uppercase text-[#9a6522]">A note on packaging</p>
         <p className="mt-1.5 text-sm leading-relaxed text-[#4a584a]">
-          A little note: We&rsquo;re currently refining our packaging. Your order may arrive in transitional packaging but the
-          quality and care behind every cup remain unchanged. Thank you for your understanding.
+          We&rsquo;re changing our packaging, so your order may arrive in a temporary pack. The tea inside is the same.
         </p>
       </div>
     </div>

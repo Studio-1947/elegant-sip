@@ -8,15 +8,15 @@ import { useScrollReveal } from '../lib/useScrollReveal'
 const GOLDEN_RULES = [
   {
     title: 'Temperature is everything',
-    text: 'Ninety percent of disappointing tea is a temperature problem. White and green teas want about 80 °C, and first flush about 90 °C. A rolling boil scorches their aromatics into bitterness. Second and autumn flush take 95 °C.',
+    text: 'Most disappointing tea is a temperature problem. White and green teas want about 80 °C, and first flush about 90 °C. A rolling boil scorches their aromatics into bitterness. Second and autumn flush take 95 °C.',
   },
   {
     title: 'Time with intention',
-    text: 'An extra minute is not "stronger". It is astringent. Measure the leaf, time the steep, and adjust from the card, not from habit.',
+    text: 'An extra minute only makes tea astringent. Measure the leaf, time the steep, and adjust from the card, not from habit.',
   },
   {
     title: 'The re-steep is the point',
-    text: 'Whole leaf is designed to be steeped again. The first steep is the introduction; the second is often the masterpiece. Resteeping is not thrift. It is the intended experience.',
+    text: 'Whole leaf is made to be steeped again, and the second steep is often the best one.',
   },
 ]
 
@@ -66,7 +66,7 @@ export default function BrewingGuidePage() {
           '@type': 'HowToStep',
           position: 3,
           name: 'Steep to the clock',
-          text: 'Black teas steep 3–4 minutes, green teas 2–3, and white teas 3–5. Over-steeping does not make tea stronger, it makes it astringent.',
+          text: 'Black teas steep 3–4 minutes, green teas 2–3, and white teas 3–5. Over-steeping makes tea astringent, not stronger.',
         },
         {
           '@type': 'HowToStep',

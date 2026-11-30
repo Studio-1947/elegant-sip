@@ -6,19 +6,19 @@ const PILLARS = [
     title: 'Origin',
     imageSrc: '/origin.webp',
     imageAlt: 'Darjeeling tea terraces on a highland slope in morning mist',
-    text: "Nestled among the misty Himalayan slopes, Darjeeling's tea gardens produce leaves of remarkable character. We work directly with growers who share our appreciation for the land, its seasons and its traditions.",
+    text: "Darjeeling's tea gardens grow on misty Himalayan slopes. We buy directly from the growers there.",
   },
   {
     title: 'Craft',
     imageSrc: '/craft.webp',
     imageAlt: 'Freshly plucked Darjeeling tea leaves being withered by hand',
-    text: 'First flush is withered long and fired light, so the leaf keeps the aromatics that make it worth buying. No blending across estates, no anonymity, just the grade the garden actually produced.',
+    text: 'First flush is withered long and fired light, so the leaf keeps the aromatics that make it worth buying. Each pack holds the grade one garden produced, unblended and named.',
   },
   {
     title: 'Experience',
     imageSrc: '/experience.webp',
     imageAlt: 'A brewed cup of first flush Darjeeling beside loose leaves',
-    text: 'Brewing is ritual. Every product page carries the exact card for that grade (temperature, steep time, leaf amount and steep count), so each cup unfolds exactly as the leaves intended.',
+    text: 'Every product page carries the brewing card for that grade: temperature, steep time, leaf amount and steep count.',
   },
 ]
 
