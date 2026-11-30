@@ -348,6 +348,12 @@ export const webhookRoutes: FastifyPluginAsyncZod = async (app) => {
   const aanganCallbackData = (payload: z.infer<typeof interaktEventSchema>): string | undefined => {
     const data = payload.data
     const message = data?.message
+    const record = (value: unknown): Record<string, unknown> | undefined =>
+      value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined
+    // A quick-reply click (`message_api_clicked`) carries the reference only inside the message's
+    // meta_data.source_data, and the call-to-action variant inside `event`.
+    const sourceData = record(record(message?.meta_data)?.source_data)
+    const event = record(payload.event)
     const candidates = [
       payload.callbackData,
       payload.callback_data,
@@ -355,6 +361,10 @@ export const webhookRoutes: FastifyPluginAsyncZod = async (app) => {
       data?.callback_data,
       message?.callbackData,
       message?.callback_data,
+      sourceData?.callback_data,
+      sourceData?.callbackData,
+      event?.callbackData,
+      event?.callback_data,
     ]
     // Every Aangan reference, not just login codes: `aangan:req:<booking>` comes back on the host's
     // Accept / Decline button taps (`message_api_clicked`), which Aangan acts on.

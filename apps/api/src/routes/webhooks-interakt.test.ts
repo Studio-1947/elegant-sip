@@ -90,6 +90,28 @@ describe('shared Interakt webhook: passing Aangan events on', () => {
     expect(forwarded).toEqual([{ body: raw, signature }])
   })
 
+  it('forwards a quick-reply tap shaped as Interakt documents it (reference inside meta_data.source_data)', async () => {
+    if (!available) return
+    const { res, raw, signature } = await deliver({
+      version: '1.0',
+      type: 'message_api_clicked',
+      timestamp: stamp(),
+      data: {
+        customer: { channel_phone_number: '919800000000' },
+        message: {
+          id: `m-${stamp()}`,
+          message_content_type: 'Template',
+          click_type: 'QR',
+          button_text: 'Decline',
+          button_payload: { payload: { type: 'QUICK_REPLY', text: 'Decline' } },
+          meta_data: { source: 'PublicInterakt', source_data: { callback_data: 'aangan:req:3f1c2a9e-1d2b-4c5d-8e9f-0a1b2c3d4e5f' } },
+        },
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(forwarded).toEqual([{ body: raw, signature }])
+  })
+
   it('still forwards Aangan login-code delivery statuses', async () => {
     if (!available) return
     const { res } = await deliver({
