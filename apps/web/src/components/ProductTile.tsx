@@ -12,7 +12,7 @@ import HeartBurst from './HeartBurst'
 /**
  * Compact product tile for phones — two per row in the shop, a swipeable shelf
  * on the homepage. The full card (quantity, Buy now, tasting notes) stays on
- * tablet/desktop and on the product page; on a 390px screen those controls
+ * tablet/desktop and on the produhct page; on a 390px screen those controls
  * crowded the one thing a shopper scans for: the tea, its name and its price.
  *
  * Every tile has the same box: fixed image ratio, a two-line name slot, a
