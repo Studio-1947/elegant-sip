@@ -62,7 +62,7 @@ export default function ShopPage() {
   return (
     <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans">
       <main className="pt-20">
-        <ProductsSection headingLevel="h1" showFilters searchQuery={q} mobileLayout="grid" notice={<PackagingNotice className="mb-8 md:mb-12" />} />
+        <ProductsSection headingLevel="h1" showFilters compact searchQuery={q} mobileLayout="grid" notice={<PackagingNotice compact className="mb-4 md:mb-5" />} />
       </main>
 
       <TrustBadgesSection />
