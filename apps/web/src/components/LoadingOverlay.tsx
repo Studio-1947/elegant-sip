@@ -1,7 +1,7 @@
 const getLoadingMessage = (percent: number) => {
   if (percent < 20) return "Gathering the harvest..."
   if (percent < 40) return "Selecting the finest leaves..."
-  if (percent < 65) return "Preparing the sensory flight..."
+  if (percent < 65) return "Heating the water..."
   if (percent < 85) return "Refining the steeping temperature..."
   return "Enjoying the first sip..."
 }

@@ -5,7 +5,7 @@ import { Link } from '../lib/router'
 
 const EYEBROW = 'Single Origin'
 const PARAGRAPH =
-  'Harvested from high-altitude estates in the mist-shrouded Darjeeling hills. Hand-plucked, gently processed, and curated to preserve the delicate, signature muscatel flavor profile in every cup.'
+  'Harvested from high-altitude estates in the mist-shrouded Darjeeling hills. Hand-plucked and gently processed to keep the muscatel flavour.'
 
 /** Only claims the site already makes elsewhere. */
 const POINTS = [

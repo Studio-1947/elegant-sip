@@ -3571,6 +3571,9 @@
                               "null"
                             ]
                           },
+                          "premium": {
+                            "type": "boolean"
+                          },
                           "category": {
                             "type": "string"
                           },
@@ -3937,6 +3940,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "premium": {
+                      "type": "boolean"
                     },
                     "category": {
                       "type": "string"
@@ -10755,6 +10761,9 @@
                               "null"
                             ]
                           },
+                          "premium": {
+                            "type": "boolean"
+                          },
                           "category": {
                             "type": "string"
                           },
@@ -12045,6 +12054,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "premium": {
+                    "description": "Show a \"Premium\" tag beside the name on product cards",
+                    "type": "boolean"
                   },
                   "sortOrder": {
                     "type": "integer",

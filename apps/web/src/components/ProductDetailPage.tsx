@@ -489,7 +489,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
         {related.length > 0 && (
           <div>
             <div className="text-center mb-10">
-              <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">Continue the Journey</span>
+              <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">More Teas</span>
               <h2 className="text-2xl md:text-3xl font-bold uppercase tracking-tight">You May Also Love</h2>
             </div>
             {/* Phones: the same compact tiles as the shop */}

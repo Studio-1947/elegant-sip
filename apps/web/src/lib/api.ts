@@ -463,6 +463,8 @@ export interface AdminProductEdit {
   variety?: string | null
   /** The photo the product page opens on (one of the product's photos); null opens on the main photo. */
   pagePhoto?: string | null
+  /** Shows a "Premium" tag beside the name on product cards. */
+  premium?: boolean
   status?: Product['status']
   description?: string
   longDescription?: string | null

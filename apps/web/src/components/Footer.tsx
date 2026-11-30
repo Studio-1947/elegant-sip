@@ -74,8 +74,7 @@ export default function Footer() {
                 }}
               />
               <p className="text-xs md:text-sm text-white/60 md:text-[#4a584a] leading-relaxed md:max-w-xs">
-                The journey of tea, from mountain mist to golden cup. Single-origin leaves,
-                sourced directly from named gardens.
+                Single-origin Darjeeling tea, bought directly from named gardens.
               </p>
             </div>
 

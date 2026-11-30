@@ -15,7 +15,7 @@ export interface Faq {
 }
 
 const guaranteeAnswer = (days: number) =>
-  `The Elegant Sip Promise: if any tea doesn't live up to your expectations, tell us within ${days} days and we'll replace it or refund you. No return shipping, no questions, no forms. We'd rather you find your perfect cup than force a box. This is written into our Terms, not just our marketing.`
+  `The Elegant Sip Promise: if any tea doesn't live up to your expectations, tell us within ${days} days and we'll replace it or refund you. No return shipping, no questions, no forms. This promise is written into our Terms.`
 
 export const FAQS: Faq[] = [
   {

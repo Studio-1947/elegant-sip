@@ -70,6 +70,7 @@ export function applyLiveCatalogue(live: readonly Product[]): void {
         imageSrc: fresh.imageSrc,
         images: fresh.images,
         pagePhoto: fresh.pagePhoto,
+        premium: fresh.premium,
         category: fresh.category,
         tastingNotes: fresh.tastingNotes,
         bodyLevel: fresh.bodyLevel,

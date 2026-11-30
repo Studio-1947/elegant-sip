@@ -58,15 +58,15 @@ export const csvField = (value: string): string =>
 const absolute = (siteUrl: string, path: string) => new URL(path, siteUrl).toString()
 
 /**
- * A searchable title: "Elegant Sip Golden Needle Black Tea, 100 g Loose Leaf".
- * The category is left out when the name already says it ("Green Tea"), and
- * the brand when the name already starts with it.
+ * A searchable title that leads with the tea: "Golden Needle Black Tea, 100 g
+ * Loose Leaf". The brand has its own column, so it is left out of the title,
+ * and stripped when the name starts with it. The category is left out when
+ * the name already says it ("Green Tea").
  */
 export function feedTitle(name: string, category: string, size: string): string {
-  const lower = name.toLowerCase()
-  const brand = lower.startsWith(BRAND.toLowerCase()) ? '' : `${BRAND} `
-  const kind = lower.includes(category.toLowerCase()) ? '' : ` ${category}`
-  return `${brand}${name}${kind}, ${size} Loose Leaf`
+  const tea = name.toLowerCase().startsWith(BRAND.toLowerCase()) ? name.slice(BRAND.length).trim() : name
+  const kind = tea.toLowerCase().includes(category.toLowerCase()) ? '' : ` ${category}`
+  return `${tea}${kind}, ${size} Loose Leaf`
 }
 
 /** Feed rows for every sellable-or-sold-out product. Coming-soon products are skipped. */

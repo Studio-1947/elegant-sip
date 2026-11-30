@@ -73,7 +73,7 @@ export default function CartPage() {
           </svg>
           <h2 className="text-xl font-bold mb-3">Your cup is empty</h2>
           <p className="text-xs text-[#4a584a] leading-relaxed mb-8">
-            Explore our collections and select from the finest single-origin tea gardens.
+            Explore the collection and pick a tea from a named Darjeeling garden.
           </p>
           <Link to="/shop" className="block w-full bg-[#1b261b] hover:bg-[#2b3a2b] text-white text-xs font-bold tracking-widest uppercase py-3 rounded-lg transition-colors">
             Explore Collections

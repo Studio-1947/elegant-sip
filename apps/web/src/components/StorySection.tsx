@@ -11,12 +11,12 @@ const PROMISES = [
   {
     title: 'Single-Origin',
     eyebrow: 'Darjeeling Sourced',
-    text: 'Every batch is sourced from the tea gardens of the Darjeeling hills, presented in its pure, unblended form.',
+    text: 'Every batch comes from one tea garden in the Darjeeling hills and is sold unblended.',
   },
   {
     title: 'Freshly Packed',
     eyebrow: 'Harvest to Doorstep',
-    text: 'We ship close to harvest instead of sitting in warehouses for months, so what you get is closer to how it tasted in the garden.',
+    text: "We ship close to harvest, so the tea doesn't sit in a warehouse for months and tastes closer to how it did in the garden.",
   },
 ]
 
@@ -42,9 +42,8 @@ export default function StorySection() {
           <BlurText as="span" text="Tells a Story" delay={120} className="justify-center text-[#4a7333]" />
         </h2>
         <p className="text-[#4a584a] text-base md:text-lg max-w-2xl mx-auto leading-relaxed font-light">
-          Elegant Sip is more than a tea brand. It's a sensory journey from the
-          mist-covered highlands to your cup. We buy single-origin leaves straight
-          from the garden, and never blend across estates.
+          We buy single-origin leaves straight from the gardens of the Darjeeling
+          hills, and never blend across estates.
         </p>
       </div>
 

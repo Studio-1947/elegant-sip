@@ -43,6 +43,7 @@ export function toProductDto(row: ProductRow): Product {
     imageSrc: row.imageSrc,
     images: row.images ?? [],
     pagePhoto: row.pagePhoto ?? null,
+    premium: row.premium,
     category: row.category,
     tastingNotes: row.tastingNotes ?? [],
     bodyLevel: row.bodyLevel,

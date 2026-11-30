@@ -206,6 +206,7 @@ export const adminProductRoutes: FastifyPluginAsyncZod = async (app) => {
           origin: originSchema.nullable().optional(),
           flavorProfile: flavorSchema.nullable().optional(),
           brewingGuide: brewingSchema.nullable().optional(),
+          premium: z.boolean().optional().describe('Show a "Premium" tag beside the name on product cards'),
           sortOrder: z.number().int().min(0).optional(),
           archived: z.boolean().optional().describe('Retire (true) or bring back (false)'),
         }),

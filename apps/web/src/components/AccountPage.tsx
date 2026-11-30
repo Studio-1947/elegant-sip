@@ -166,7 +166,7 @@ export default function AccountPage() {
           <div className="bg-white border border-[#1b261b]/10 rounded-2xl p-8 text-center text-sm text-[#4a584a]">Loading your orders…</div>
         ) : orders.length === 0 ? (
           <div className="bg-white border border-[#1b261b]/10 rounded-2xl p-8 text-center">
-            <p className="text-sm text-[#4a584a] mb-6">No orders yet. Your first cup awaits.</p>
+            <p className="text-sm text-[#4a584a] mb-6">No orders yet.</p>
             <Link to="/shop" className="inline-block bg-[#1b261b] hover:bg-[#2b3a2b] text-white text-xs font-bold tracking-widest uppercase py-3 px-8 rounded-lg transition-colors">
               Explore the Collection
             </Link>

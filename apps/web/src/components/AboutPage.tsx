@@ -3,7 +3,7 @@ import { ROUTE_META } from '../lib/seoRoutes'
 import SkeletonImage from './SkeletonImage'
 
 const TIMELINE = [
-  { year: '2024', title: 'The first harvest', text: 'Elegant Sip is founded on a single conviction: tea should name its garden the way wine names its vineyard.' },
+  { year: '2024', title: 'The first harvest', text: 'Elegant Sip starts from one belief. Tea should name its garden the way wine names its vineyard.' },
   { year: '2025', title: 'Direct relationships', text: 'Our buyers on the ground in the various tea gardens of Darjeeling buy whole lots straight from the gardens.' },
   { year: '2026', title: 'The collection grows', text: 'Four Darjeeling grades from the same first flush pluck, and a Taste Matcher that helps every palate find its cup.' },
 ]
@@ -45,8 +45,8 @@ export default function AboutPage() {
         </p>
         <div className="space-y-6 text-sm text-[#4a584a] leading-relaxed">
           <p>
-            It started with a single question: why can we trace a coffee bean to the exact hillside it
-            grew on, but not a tea leaf? Because tea's auction system blends hundreds of gardens into
+            You can trace a coffee bean to the exact hillside it grew on, but not a tea leaf. Tea's
+            auction system blends hundreds of gardens into
             anonymous lots, graded by brokers and sold by number. The person who grew the tea is usually
             the last one paid.
           </p>
@@ -56,13 +56,13 @@ export default function AboutPage() {
             buying whole lots directly from the estates.
           </p>
           <p>
-            This is not charity; it's quality control. When a grower is paid properly, they can pick at
+            Paying growers properly is quality control. When a grower is paid properly, they can pick at
             the perfect moment instead of the most profitable one. They can hand-roll instead of
-            machine-roll, slow-oxidize instead of rush. The tea tastes like a place, because it is a place.
+            machine-roll, slow-oxidize instead of rush.
           </p>
           <p>
             That also means our supply is finite. When a first-flush lot is gone, it's gone until next
-            spring. We'd rather run out of a tea than run out of standards.
+            spring.
           </p>
         </div>
       </div>
@@ -70,7 +70,7 @@ export default function AboutPage() {
       {/* Timeline */}
       <div className="bg-white border-y border-[#1b261b]/10">
         <div className="max-w-5xl mx-auto px-6 md:px-12 py-24">
-          <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-4 text-center">The Journey So Far</span>
+          <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-4 text-center">Our Story So Far</span>
           <h2 className="text-3xl md:text-4xl font-bold uppercase tracking-tight text-center mb-16">Milestones</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
             {TIMELINE.map((item) => (
@@ -89,7 +89,7 @@ export default function AboutPage() {
         {[
           // Kept to what the shop can show today (UX audit): estates are named on a tea page only once confirmed.
           { title: 'Origin', text: 'The Gardens page shows the Darjeeling gardens we buy from, and a tea page names its garden once that lot is confirmed.' },
-          { title: 'Craft', text: 'Hand-rolled, shade-dried, slow-oxidized under the guidance of tea masters. No shortcuts.' },
+          { title: 'Craft', text: 'Hand-rolled, shade-dried, slow-oxidized under the guidance of tea masters.' },
           { title: 'Experience', text: 'Brewing cards with every order: temperature curves, steep counts, tasting notes.' },
         ].map((v) => (
           <div key={v.title} className="bg-white border border-[#1b261b]/10 rounded-2xl p-8">

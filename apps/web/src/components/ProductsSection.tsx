@@ -87,8 +87,8 @@ export default function ProductsSection({ showHeading = true, headingLevel = 'h2
           <BlurText as={headingLevel} text="Our Collections" delay={120} className={`${shelf ? 'justify-start md:justify-center' : 'justify-center'} text-[#1b261b] font-sans font-bold tracking-tight ${compact ? 'text-3xl md:text-4xl mb-0' : 'text-3xl md:text-4xl lg:text-5xl mb-3 md:mb-6'}`} />
           {!compact && (
             <p className="text-[#4a584a] text-sm md:text-base leading-relaxed">
-              Hand-selected whole leaf teas sourced directly from estate gardens
-              <span className="hidden md:inline"> and packaged to preserve complex terroir and freshness</span>.
+              Whole-leaf teas bought directly from Darjeeling gardens
+              <span className="hidden md:inline"> and packed close to harvest</span>.
             </p>
           )}
         </div>

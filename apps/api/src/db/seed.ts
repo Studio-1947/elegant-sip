@@ -236,7 +236,7 @@ const JOURNAL = [
     slug: 'art-of-first-flush',
     title: 'The Art of the First Flush',
     excerpt:
-      'The first harvest of spring is a race against the sun. Why the earliest pluck of the year commands the highest prices, and the most patience.',
+      'The first harvest of spring is a race against the sun. Why the earliest pluck of the year often costs the most, and takes the most patience.',
     category: 'Craft',
     author: 'The Elegant Sip Tasting Team',
     publishedAt: new Date('2026-03-12T08:00:00Z'),
@@ -248,7 +248,7 @@ const JOURNAL = [
     slug: 'field-guide-to-steeping',
     title: 'A Field Guide to Steeping',
     excerpt:
-      'Temperature, time, leaf amount, and the often-misunderstood art of the re-steep. Everything you need to stop guessing and start tasting.',
+      'Temperature, time, leaf amount and the re-steep, with the numbers you need to stop guessing.',
     category: 'Brewing',
     author: 'The Elegant Sip Tasting Team',
     publishedAt: new Date('2026-01-28T08:00:00Z'),
@@ -258,9 +258,9 @@ const JOURNAL = [
   },
   {
     slug: 'from-mist-to-cup',
-    title: 'From Mist to Cup: Our Sourcing Journey',
+    title: 'From Mist to Cup: How We Source Our Tea',
     excerpt:
-      'No auction houses, no middlemen, no anonymity. How we built direct relationships with the gardens that grow the leaves we sell.',
+      'We buy whole lots straight from the gardens that grow them, with no auction house or middleman in between. Here is how it works.',
     category: 'Sourcing',
     author: 'The Elegant Sip Tasting Team',
     publishedAt: new Date('2025-11-05T08:00:00Z'),
