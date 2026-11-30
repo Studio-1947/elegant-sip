@@ -461,6 +461,8 @@ export interface AdminProductEdit {
   name?: string
   /** The category shown with the name, "First Flush"; null clears it. */
   variety?: string | null
+  /** The photo the product page opens on (one of the product's photos); null opens on the main photo. */
+  pagePhoto?: string | null
   status?: Product['status']
   description?: string
   longDescription?: string | null

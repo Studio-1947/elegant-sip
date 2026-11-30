@@ -198,6 +198,7 @@ export const adminProductRoutes: FastifyPluginAsyncZod = async (app) => {
           longDescription: z.string().trim().max(4000).nullable().optional(),
           imageSrc: imagePathSchema.optional(),
           images: z.array(imagePathSchema).max(12).optional().describe('Extra photos after the main one, in display order.'),
+          pagePhoto: imagePathSchema.nullable().optional().describe('The photo the product page opens on (one of the product\'s photos); null opens on the main photo. Cards keep the main photo.'),
           category: z.string().trim().min(2).max(60).optional(),
           tastingNotes: z.array(z.string().trim().max(40)).max(8).optional(),
           bodyLevel: z.number().int().min(1).max(5).nullable().optional(),
@@ -216,6 +217,22 @@ export const adminProductRoutes: FastifyPluginAsyncZod = async (app) => {
         throw ApiError.badRequest('Send at least one field to change.')
       }
       const { archived, ...fields } = request.body
+      // The product-page photo must be one of the product's photos. Picking one
+      // that isn't is refused; removing the chosen photo clears the choice.
+      if (fields.pagePhoto !== undefined || fields.images !== undefined || fields.imageSrc !== undefined) {
+        const current = await db.query.products.findFirst({
+          where: eq(products.slug, request.params.slug),
+          columns: { imageSrc: true, images: true, pagePhoto: true },
+        })
+        if (current) {
+          const photos = [fields.imageSrc ?? current.imageSrc, ...(fields.images ?? current.images ?? [])]
+          if (fields.pagePhoto && !photos.includes(fields.pagePhoto)) {
+            throw ApiError.badRequest('The product page photo must be one of this tea\'s photos.')
+          }
+          const lead = fields.pagePhoto === undefined ? current.pagePhoto : fields.pagePhoto
+          if (lead && !photos.includes(lead)) fields.pagePhoto = null
+        }
+      }
       const rows = await db
         .update(products)
         .set({

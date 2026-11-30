@@ -127,7 +127,7 @@ describe('GoogleReviewsSection', () => {
     }
     render(<GoogleReviewsSection reviews={[two]} />)
     fireEvent.click(screen.getByRole('link', { name: "Open photo 1 from Pema T.'s review" }), { button: 0 })
-    const viewer = screen.getByRole('dialog', { name: "Photo 1 of 2 from Pema T.'s review" })
+    const viewer = screen.getByRole('dialog', { name: "Pema T.'s review: photo 1 of 2" })
     expect(within(viewer).getByRole('img').getAttribute('src')).toBe('/reviews/p-1.webp')
     fireEvent.click(within(viewer).getByRole('button', { name: 'Next photo' }))
     expect(within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')).toBe('/reviews/p-2.webp')

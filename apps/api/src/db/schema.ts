@@ -47,6 +47,8 @@ export const products = pgTable(
     description: text('description').notNull(),
     longDescription: text('long_description'),
     imageSrc: text('image_src').notNull(),
+    /** The photo the product page opens on (one of imageSrc/images), e.g. the loose-leaf shot. Cards keep imageSrc. Null: imageSrc. */
+    pagePhoto: text('page_photo'),
     /** Extra photos after `imageSrc`, in display order. */
     images: jsonb('images').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
     category: text('category').notNull(),

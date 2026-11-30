@@ -23,8 +23,18 @@ const product = (slug: string, photos: number) =>
 /** Which photo each card shows, read from its dots. */
 const shown = (card: HTMLElement) => within(card).getAllByRole('button').findIndex((b) => b.getAttribute('aria-current') === 'true')
 
+// jsdom has no PointerEvent: a stand-in that keeps pointerType.
+class FakePointerEvent extends MouseEvent {
+  pointerType: string
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init)
+    this.pointerType = init.pointerType ?? ''
+  }
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.stubGlobal('PointerEvent', FakePointerEvent)
   vi.stubGlobal('IntersectionObserver', SeenObserver)
 })
 afterEach(() => {
@@ -32,24 +42,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const mouse = { pointerType: 'mouse' }
+const box = (card: HTMLElement) => card.firstElementChild as HTMLElement
+
 describe('product card photos', () => {
-  it('step through their photos together, every card at the same moment', () => {
-    render(
-      <>
-        <div data-testid="a"><ProductCardGallery product={product('first-flush', 3)} /></div>
-        <div data-testid="b"><ProductCardGallery product={product('golden-needle', 4)} /></div>
-      </>,
-    )
+  it('show only the featured photo while nobody hovers', () => {
+    render(<div data-testid="a"><ProductCardGallery product={product('first-flush', 3)} /></div>)
     const a = screen.getByTestId('a')
-    const b = screen.getByTestId('b')
-    expect([shown(a), shown(b)]).toEqual([0, 0])
-    act(() => vi.advanceTimersByTime(4000))
-    expect([shown(a), shown(b)]).toEqual([1, 1])
-    act(() => vi.advanceTimersByTime(4000))
-    expect([shown(a), shown(b)]).toEqual([2, 2])
+    act(() => vi.advanceTimersByTime(20000))
+    expect(shown(a)).toBe(0)
   })
 
-  it('hold a photo the shopper picks, then rejoin the others', () => {
+  it('step through the photos while the mouse is over the card, and go back on leaving', () => {
     render(
       <>
         <div data-testid="a"><ProductCardGallery product={product('first-flush', 3)} /></div>
@@ -58,13 +62,26 @@ describe('product card photos', () => {
     )
     const a = screen.getByTestId('a')
     const b = screen.getByTestId('b')
-    // The shared rhythm carries on from earlier tests, so compare with where b starts.
-    const before = shown(b)
-    fireEvent.click(within(a).getByRole('button', { name: 'Show image 3' }))
-    act(() => vi.advanceTimersByTime(4000))
+    fireEvent.pointerOver(box(a), mouse)
+    expect(shown(a)).toBe(1)
+    act(() => vi.advanceTimersByTime(1500))
     expect(shown(a)).toBe(2)
-    expect(shown(b)).toBe((before + 1) % 3)
-    act(() => vi.advanceTimersByTime(8000))
-    expect(shown(a)).toBe(shown(b))
+    act(() => vi.advanceTimersByTime(1500))
+    expect(shown(a)).toBe(0)
+    // The other card stays still.
+    expect(shown(b)).toBe(0)
+    fireEvent.pointerOut(box(a), { ...mouse, relatedTarget: document.body })
+    act(() => vi.advanceTimersByTime(1500))
+    expect(shown(a)).toBe(0)
+  })
+
+  it('ignore a touch "hover", but let a dot pick a photo', () => {
+    render(<div data-testid="a"><ProductCardGallery product={product('first-flush', 3)} /></div>)
+    const a = screen.getByTestId('a')
+    fireEvent.pointerOver(box(a), { pointerType: 'touch' })
+    act(() => vi.advanceTimersByTime(3000))
+    expect(shown(a)).toBe(0)
+    fireEvent.click(within(a).getByRole('button', { name: 'Show image 3' }))
+    expect(shown(a)).toBe(2)
   })
 })

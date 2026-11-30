@@ -49,7 +49,10 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     // which is an explicit ARIA violation.
     <div
       ref={dialogRef}
-      className={`fixed inset-0 z-50 ${isOpen ? '' : 'pointer-events-none'}`}
+      // Sized to the visible screen (dvh), not the layout viewport: on phone
+      // browsers with a bottom toolbar (iOS Safari, Instagram/Facebook in-app)
+      // `inset-0` ran behind the toolbar and hid the checkout button.
+      className={`fixed inset-x-0 top-0 h-dvh z-50 ${isOpen ? '' : 'pointer-events-none'}`}
       aria-hidden={!isOpen}
       inert={!isOpen}
     >
@@ -71,7 +74,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
         }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1b261b]/10 bg-white">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[#1b261b]/10 bg-white">
           <h2 id="cart-drawer-title" className="text-sm font-bold uppercase tracking-wide">
             Your Cart {cartCount > 0 && <span className="text-[#4a7333]">({cartCount})</span>}
           </h2>
@@ -106,7 +109,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
         ) : (
           <>
             {/* Items */}
-            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
               {cart.map((item) => (
                 <div key={`${item.productSlug}__${item.size}`} className="flex gap-3.5 bg-white border border-[#1b261b]/10 rounded-xl p-3">
                   <Link to={`/product/${item.productSlug}`} onClick={onClose} className="flex-shrink-0">
@@ -158,7 +161,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
             </div>
 
             {/* Summary + actions */}
-            <div className="border-t border-[#1b261b]/10 bg-white px-5 py-4">
+            <div className="shrink-0 border-t border-[#1b261b]/10 bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               {shippingFee > 0 && (
                 <p className="text-[11px] text-[#4a7333] font-mono italic mb-3">
                   Spend {formatINR(amountToFreeShipping)} more for Free Shipping
