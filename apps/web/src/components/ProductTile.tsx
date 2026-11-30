@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import PremiumTag from './PremiumTag'
 import { useCart } from './CartContext'
 import { getDefaultVariant, teaNameOf, varietyOf, type Product } from '../data/products'
 import { Link, navigate } from '../lib/router'
@@ -121,11 +122,14 @@ export default function ProductTile({ product, sizes = '45vw' }: { product: Prod
         <span className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#4a584a] mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
           {varietyOf(product) ?? product.category}
         </span>
-        <Link to={href} className="mb-1">
-          <h3 className="text-[#1b261b] text-[15px] font-bold leading-snug line-clamp-2" title={product.name}>
-            {teaNameOf(product)}
-          </h3>
-        </Link>
+        <div className="flex items-start justify-between gap-1.5 mb-1">
+          <Link to={href} className="min-w-0">
+            <h3 className="text-[#1b261b] text-[15px] font-bold leading-snug line-clamp-2" title={product.name}>
+              {teaNameOf(product)}
+            </h3>
+          </Link>
+          {product.premium && <PremiumTag small />}
+        </div>
         <p className="text-xs text-[#4a584a] leading-relaxed line-clamp-2 mb-3">{product.description}</p>
 
         <div className="mt-auto">

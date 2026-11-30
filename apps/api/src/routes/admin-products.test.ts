@@ -243,6 +243,19 @@ describe('admin product editor', () => {
     }
   })
 
+  it('marks a tea premium and back, starting off for every tea', async () => {
+    if (!available) return
+    try {
+      expect((await app.inject({ method: 'GET', url: `/v1/products/${SLUG}` })).json().premium).toBe(false)
+      expect((await patchProduct({ premium: true })).statusCode).toBe(200)
+      expect((await app.inject({ method: 'GET', url: `/v1/products/${SLUG}` })).json().premium).toBe(true)
+      expect((await patchProduct({ premium: false })).statusCode).toBe(200)
+      expect((await app.inject({ method: 'GET', url: `/v1/products/${SLUG}` })).json().premium).toBe(false)
+    } finally {
+      await db.update(products).set({ premium: false }).where(eq(products.slug, SLUG))
+    }
+  })
+
   it('refuses a photo path that is not on this site', async () => {
     if (!available) return
     for (const imageSrc of ['https://example.com/x.webp', '/../etc/passwd.png', '/products/x.exe']) {

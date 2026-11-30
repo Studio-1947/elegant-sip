@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
+import PremiumTag from './PremiumTag'
 import { useCart } from './CartContext'
 import { getDefaultVariant, isBestSeller, teaNameOf, varietyOf, type Product } from '../data/products'
 import { Link, navigate } from '../lib/router'
@@ -139,9 +140,12 @@ export default function ProductCard({ product }: { product: Product }) {
         <span className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#4a7333] mb-1 min-h-[1lh] whitespace-nowrap overflow-hidden text-ellipsis">
           {varietyOf(product)}
         </span>
-        <Link to={`/product/${product.slug}`} className="hover:text-[#4a7333] transition-colors mb-1.5">
-          <h3 className="text-[#1b261b] text-lg lg:text-xl font-bold font-sans tracking-wide leading-snug line-clamp-2" title={product.name}>{teaNameOf(product)}</h3>
-        </Link>
+        <div className="flex items-start justify-between gap-2 mb-1.5">
+          <Link to={`/product/${product.slug}`} className="min-w-0 hover:text-[#4a7333] transition-colors">
+            <h3 className="text-[#1b261b] text-lg lg:text-xl font-bold font-sans tracking-wide leading-snug line-clamp-2" title={product.name}>{teaNameOf(product)}</h3>
+          </Link>
+          {product.premium && <PremiumTag />}
+        </div>
         <div className="flex items-center h-8 mb-1">
           {comingSoon ? (
             <span className="text-[11px] font-mono uppercase tracking-wider bg-[#8bb56e]/10 text-[#4a7333] px-2.5 py-1 rounded-full whitespace-nowrap">

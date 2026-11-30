@@ -84,13 +84,14 @@ describe('csvField', () => {
 })
 
 describe('feedTitle', () => {
-  it('adds brand, category, size and form', () => {
-    expect(feedTitle('Golden Needle', 'Black Tea', '100 g')).toBe('Elegant Sip Golden Needle Black Tea, 100 g Loose Leaf')
+  it('leads with the tea name, then category, size and form', () => {
+    expect(feedTitle('Golden Needle', 'Black Tea', '100 g')).toBe('Golden Needle Black Tea, 100 g Loose Leaf')
+    expect(feedTitle('Morning Dew | First Flush', 'Black Tea', '100 g')).toBe('Morning Dew | First Flush Black Tea, 100 g Loose Leaf')
   })
 
-  it('does not repeat a category or brand the name already carries', () => {
-    expect(feedTitle('Green Tea', 'Green Tea', '100 g')).toBe('Elegant Sip Green Tea, 100 g Loose Leaf')
-    expect(feedTitle('Elegant Sip Chamomile', 'herbal tea', '50 g')).toBe('Elegant Sip Chamomile herbal tea, 50 g Loose Leaf')
+  it('does not repeat a category the name carries, and drops a leading brand', () => {
+    expect(feedTitle('Green Tea', 'Green Tea', '100 g')).toBe('Green Tea, 100 g Loose Leaf')
+    expect(feedTitle('Elegant Sip Chamomile', 'herbal tea', '50 g')).toBe('Chamomile herbal tea, 50 g Loose Leaf')
   })
 })
 
@@ -115,7 +116,8 @@ describe('GET /v1/feeds/meta.csv', () => {
       expect(r.link).toMatch(new RegExp(`^${env.SITE_URL.replace(/\/$/, '')}/product/[a-z0-9-]+$`))
       // The pixel's content_ids are slugs, matched against item_group_id.
       expect(r.link.endsWith(`/product/${r.item_group_id}`)).toBe(true)
-      expect(r.title).toMatch(/^Elegant Sip .+, .+ Loose Leaf$/)
+      expect(r.title).toMatch(/^.+, .+ Loose Leaf$/)
+      expect(r.title.startsWith('Elegant Sip')).toBe(false)
       expect(r.image_link.startsWith(env.SITE_URL.replace(/\/$/, ''))).toBe(true)
       expect(r.description).not.toMatch(/\n/)
     }

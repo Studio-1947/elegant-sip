@@ -1,0 +1,1 @@
+ALTER TABLE "products" ADD COLUMN "premium" boolean DEFAULT false NOT NULL;

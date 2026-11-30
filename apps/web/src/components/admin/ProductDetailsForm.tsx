@@ -45,6 +45,7 @@ export default function ProductDetailsForm({ product, onSaved, notify }: { produ
   const [variety, setVariety] = useState(varietyOf(product) ?? '')
   const [category, setCategory] = useState(product.category)
   const [status, setStatus] = useState(product.status)
+  const [premium, setPremium] = useState(product.premium ?? false)
   const [description, setDescription] = useState(product.description)
   const [longDescription, setLongDescription] = useState(product.longDescription ?? '')
   const [notes, setNotes] = useState(product.tastingNotes.join(', '))
@@ -81,6 +82,7 @@ export default function ProductDetailsForm({ product, onSaved, notify }: { produ
       variety: variety.trim() || null,
       category: category.trim(),
       status,
+      premium,
       description: description.trim(),
       longDescription: longDescription.trim() || null,
       tastingNotes,
@@ -125,6 +127,13 @@ export default function ProductDetailsForm({ product, onSaved, notify }: { produ
             <option value="coming-soon">Coming soon</option>
           </select>
         </Field>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#1b261b]/10 bg-white px-4 py-3 sm:col-span-2">
+          <input type="checkbox" checked={premium} onChange={(e) => setPremium(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#4a7333]" />
+          <span>
+            <span className="block text-xs font-bold uppercase tracking-wider">Premium tea</span>
+            <span className="block text-[11px] text-[#4a584a]">Shows a &ldquo;Premium&rdquo; tag beside the name on product cards.</span>
+          </span>
+        </label>
         <Field label="Tasting notes" hint="Comma-separated, up to 8.">{text(notes, setNotes)}</Field>
         <Field label="Body (1 light – 5 full)">
           <select value={bodyLevel} onChange={(e) => setBodyLevel(e.target.value)} className={inputClass}>
