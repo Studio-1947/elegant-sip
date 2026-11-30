@@ -356,7 +356,9 @@ export const webhookRoutes: FastifyPluginAsyncZod = async (app) => {
       message?.callbackData,
       message?.callback_data,
     ]
-    return candidates.find((value): value is string => typeof value === 'string' && value.startsWith('aangan:otp:'))
+    // Every Aangan reference, not just login codes: `aangan:req:<booking>` comes back on the host's
+    // Accept / Decline button taps (`message_api_clicked`), which Aangan acts on.
+    return candidates.find((value): value is string => typeof value === 'string' && value.startsWith('aangan:'))
   }
 
   /**
