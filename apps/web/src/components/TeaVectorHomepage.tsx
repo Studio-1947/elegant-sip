@@ -7,6 +7,7 @@ import Footer from './Footer'
 import { useRoute, parseRoute, getRoute } from '../lib/router'
 import { useIsCompact } from '../lib/useMediaQuery'
 import { getVideoProgress } from '../lib/videoLoading'
+import { HOME_VIDEO_HERO } from '../lib/features'
 import { setLenis } from '../lib/scroll'
 import { useLiveCatalogue } from '../lib/liveCatalogue'
 
@@ -41,6 +42,8 @@ const NotFoundPage = lazy(() => import('./NotFoundPage'))
  * the intro, so there is nothing to wait for.
  */
 function needsIntroLoader(): boolean {
+  // No video to wait for while the home page video is switched off.
+  if (!HOME_VIDEO_HERO) return false
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let seen = false
   try {
@@ -191,8 +194,11 @@ export default function TeaVectorHomepage() {
 
   // Header chrome derived from scrub progress or non-home routes.
   // Below lg the navbar is always engaged — the compact home has no video intro
-  // that the header needs to stay out of the way for.
-  const isNavbar = !isHome || scrub.past95 || isCompact
+  // that the header needs to stay out of the way for. With the video intro
+  // switched off (lib/features.ts) there is no intro at all, so the navbar is
+  // always engaged: waiting on scrub progress raced the route-change reset and
+  // could leave the big logo stuck mid-screen.
+  const isNavbar = !isHome || !HOME_VIDEO_HERO || scrub.past95 || isCompact
 
   const handleProgress = (progress: number) => {
     const past95 = progress > 0.95

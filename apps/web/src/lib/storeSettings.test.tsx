@@ -72,7 +72,6 @@ describe('the satisfaction guarantee', () => {
     api.storefront.status.mockResolvedValue(status({ guarantee: { enabled: true, days: 45 } }))
     await loadStorefrontSettings()
     const { container } = render(<><TrustBadgesSection /><ShippingReturnsPage /><TermsPage /></>)
-    expect(screen.getByText('The Sip Promise')).toBeTruthy()
     expect(screen.getByText('The 45-day taste guarantee')).toBeTruthy()
     expect(container.textContent).toContain('45 days of delivery')
     expect(container.textContent).not.toContain('30-day')

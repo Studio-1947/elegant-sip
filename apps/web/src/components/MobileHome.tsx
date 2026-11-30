@@ -8,11 +8,10 @@ import { reportVideoProgress, markVideoFailed } from '../lib/videoLoading'
 import { shouldSkipHeavyMedia } from '../lib/network'
 import { scrollToTop } from '../lib/scroll'
 import { useAvoidControls } from '../lib/useAvoidControls'
+import { HOME_JAR_SHOWCASE, HOME_VIDEO_HERO } from '../lib/features'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
-import HeroIntroSection from './HeroIntroSection'
-import StatsGridSection from './StatsGridSection'
-import HarvestShowcaseSection from './HarvestShowcaseSection'
+import StorySection from './StorySection'
 import ThreePillarsSection from './ThreePillarsSection'
 import CanisterShowcaseSection from './CanisterShowcaseSection'
 import ProductsSection from './ProductsSection'
@@ -23,6 +22,7 @@ import PhilosophyQuoteSection from './PhilosophyQuoteSection'
 import StatsBarSection from './StatsBarSection'
 import NewsletterSection from './NewsletterSection'
 import GoogleReviewsSection from './GoogleReviewsSection'
+import ProductFaq from './ProductFaq'
 import Footer from './Footer'
 
 const TICKER_ITEMS = ['Direct from Garden', 'Single-Origin', 'Freshly Packed', 'Small-Batch Craft']
@@ -219,18 +219,22 @@ function MobileScrubHero({ openQuiz, onJourneyDone, skipVideo }: { openQuiz: () 
 export default function MobileHome() {
   const { openQuiz } = useUi()
   // The floating quiz pill stays hidden until the scroll animation has played through.
-  const [journeyDone, setJourneyDone] = useState(false)
+  // With the video hero switched off there is no journey to wait for.
+  const [journeyDone, setJourneyDone] = useState(!HOME_VIDEO_HERO)
   const pillRef = useRef<HTMLDivElement>(null)
   const pillCovering = useAvoidControls(pillRef, journeyDone)
 
   return (
     <div className="bg-[#f9faf7] pt-20">
-      <MobileScrubHero
-        openQuiz={openQuiz}
-        // The scroll-played video every visit, not only the first one in a session.
-        skipVideo={false}
-        onJourneyDone={(done) => setJourneyDone((prev) => (prev === done ? prev : done))}
-      />
+      {/* Switched off for a test (lib/features.ts): the page starts at the ticker. */}
+      {HOME_VIDEO_HERO && (
+        <MobileScrubHero
+          openQuiz={openQuiz}
+          // The scroll-played video every visit, not only the first one in a session.
+          skipVideo={false}
+          onJourneyDone={(done) => setJourneyDone((prev) => (prev === done ? prev : done))}
+        />
+      )}
 
       {/* ── Marquee ── */}
       <TickerStrip />
@@ -254,11 +258,10 @@ export default function MobileHome() {
       </section>
 
       {/* ── Shared content sections (each carries its own mobile layout) ── */}
-      <HeroIntroSection />
-      <StatsGridSection />
-      <HarvestShowcaseSection />
+      <StorySection />
       <ThreePillarsSection />
-      <CanisterShowcaseSection />
+      {/* Hidden for now (lib/features.ts) */}
+      {HOME_JAR_SHOWCASE && <CanisterShowcaseSection />}
       <ProductsSection notice={<PackagingNotice className="mb-8 md:mb-12" />} />
       <PackageShowcaseSection />
       <TestimonialsSection />
@@ -266,6 +269,8 @@ export default function MobileHome() {
       <StatsBarSection />
       <GoogleReviewsSection />
       <NewsletterSection />
+      {/* Short FAQ, with "See all FAQs" on to /faq */}
+      <ProductFaq className="px-6 py-16" />
       <Footer />
 
       {/* ── Scroll to top (appears once the scroll animation is finished) ── */}

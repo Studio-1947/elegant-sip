@@ -10,6 +10,7 @@ import { useIsCompact } from '../lib/useMediaQuery'
 import { reportVideoProgress, markVideoFailed } from '../lib/videoLoading'
 import { scrollToY } from '../lib/scroll'
 import { Link } from '../lib/router'
+import { HOME_VIDEO_HERO } from '../lib/features'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
 
@@ -207,6 +208,9 @@ export default function HomeExperience({ onProgress, ready }: HomeExperienceProp
     )
   }
 
+  // Video switched off (lib/features.ts): straight to the content, as if the intro had been played.
+  if (!HOME_VIDEO_HERO) return <HomeWithoutVideo onProgress={onProgress} openQuiz={openQuiz} />
+
   return (
     <div ref={containerRef} className="relative">
       {/* Fixed Fullscreen Video Stage */}
@@ -255,29 +259,53 @@ export default function HomeExperience({ onProgress, ready }: HomeExperienceProp
       </div>
 
       {/* Floating Tea Quiz Card (visible once scrolled into content) */}
-      {isContent && (
-        <div className="fixed bottom-8 right-8 z-40 animate-fade-in">
-          <div className="bg-white/90 backdrop-blur-md border border-[#1b261b]/10 text-[#1b261b] rounded-2xl p-4 shadow-[0_8px_30px_rgba(27,38,27,0.08)] max-w-[240px] flex flex-col gap-3 transition-all duration-300 hover:border-[#1b261b]/20 hover:-translate-y-1">
-            <div className="flex items-start gap-3">
-              <div className="bg-[#8bb56e]/10 p-2 rounded-lg text-[#8bb56e] flex-shrink-0 animate-pulse">
-                <svg className="w-5 h-5 text-[#8bb56e]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-11.314l.707.707m11.314 11.314l.707-.707M12 5a7 7 0 100 14 7 7 0 000-14z" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-xs font-mono font-bold tracking-wide uppercase text-[#4a7333]">Taste Matcher</h3>
-                <p className="text-[11px] text-[#4a584a] mt-0.5 leading-normal">Find the ideal tea flavor profile for your palate.</p>
+      {isContent && <QuizCard openQuiz={openQuiz} />}
+    </div>
+  )
+}
+
+/** The home page while the video intro is switched off: the content, the header in its scrolled style, and the Taste Matcher card. */
+function HomeWithoutVideo({ onProgress, openQuiz }: { onProgress: (progress: number) => void; openQuiz: () => void }) {
+  useEffect(() => {
+    onProgress(1)
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div className="relative">
+      <div className="relative z-20">
+        <Suspense fallback={null}>
+          <HeroScrollSection />
+        </Suspense>
+      </div>
+      <QuizCard openQuiz={openQuiz} />
+    </div>
+  )
+}
+
+/** Floating Taste Matcher card. */
+function QuizCard({ openQuiz }: { openQuiz: () => void }) {
+  return (
+    <div className="fixed bottom-8 right-8 z-40 animate-fade-in">
+              <div className="bg-white/90 backdrop-blur-md border border-[#1b261b]/10 text-[#1b261b] rounded-2xl p-4 shadow-[0_8px_30px_rgba(27,38,27,0.08)] max-w-[240px] flex flex-col gap-3 transition-all duration-300 hover:border-[#1b261b]/20 hover:-translate-y-1">
+                <div className="flex items-start gap-3">
+                  <div className="bg-[#8bb56e]/10 p-2 rounded-lg text-[#8bb56e] flex-shrink-0 animate-pulse">
+                    <svg className="w-5 h-5 text-[#8bb56e]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-11.314l.707.707m11.314 11.314l.707-.707M12 5a7 7 0 100 14 7 7 0 000-14z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-mono font-bold tracking-wide uppercase text-[#4a7333]">Taste Matcher</h3>
+                    <p className="text-[11px] text-[#4a584a] mt-0.5 leading-normal">Find the ideal tea flavor profile for your palate.</p>
+                  </div>
+                </div>
+                <button
+                  onClick={openQuiz}
+                  className="w-full bg-[#1b261b] hover:bg-[#2b3a2b] text-white text-[11px] font-mono tracking-wider font-bold py-2 rounded-lg transition-colors cursor-pointer text-center uppercase"
+                >
+                  Start Discovery
+                </button>
               </div>
             </div>
-            <button
-              onClick={openQuiz}
-              className="w-full bg-[#1b261b] hover:bg-[#2b3a2b] text-white text-[11px] font-mono tracking-wider font-bold py-2 rounded-lg transition-colors cursor-pointer text-center uppercase"
-            >
-              Start Discovery
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
   )
 }
