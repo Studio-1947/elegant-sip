@@ -27,7 +27,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
   const [isAdded, setIsAdded] = useState(false)
   const [reviews, setReviews] = useState<ReviewView[]>([])
   const [rating, setRating] = useState(() => product?.rating ?? { average: 0, count: 0 })
-  const { addToCart } = useCart()
+  const { addToCart, cart } = useCart()
   const { showToast } = useUi()
   const { guarantee } = useStoreSettings()
 
@@ -226,11 +226,13 @@ export default function ProductDetailPage({ id }: { id?: string }) {
   // Resolved through the API's explicit product↔garden link, not a name match.
   const garden = getGardenForProduct(product.slug)
 
+  // This pack is already in the cart: the buttons stay green and read "Add more", as on the product cards.
+  const inCart = cart.some((item) => item.productSlug === product.slug && item.size === activeVariant.size)
+  /** The add button's colours and words: "Added ✓" just after a tap, then "Add more" while the pack is in the cart. */
+  const addLook = isAdded || inCart ? 'bg-[#4a7333] hover:bg-[#3d5f2a] text-white' : 'bg-[#1b261b] hover:bg-[#2b3a2b] text-white'
+  const addLabel = isAdding ? 'Adding…' : isAdded ? 'Added ✓' : inCart ? 'Add more' : 'Add to cart'
+
   const handleAddToCart = () => {
-    if (isAdded) {
-      navigate('/cart')
-      return
-    }
     if (!variantInStock) return
     setIsAdding(true)
     addToCart(
@@ -404,12 +406,10 @@ export default function ProductDetailPage({ id }: { id?: string }) {
                 disabled={isAdding || !variantInStock || comingSoon}
                 className={`${comingSoon ? 'min-[340px]:col-span-2 sm:col-span-3' : ''} h-14 px-5 rounded-xl text-xs font-bold tracking-wider uppercase whitespace-nowrap transition-all duration-300 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 ${!variantInStock || comingSoon
                     ? 'bg-[#1b261b]/10 text-[#4a584a] cursor-not-allowed'
-                    : isAdded ? 'bg-[#8bb56e] text-white' : isAdding ? 'bg-[#1b261b]/50 text-white/50 cursor-wait' : 'bg-[#1b261b] hover:bg-[#2b3a2b] text-white'
+                    : isAdding ? 'bg-[#1b261b]/50 text-white/50 cursor-wait' : addLook
                   }`}
               >
-                {comingSoon ? 'Coming soon' : !variantInStock ? 'Sold out' : isAdding ? 'Adding…' : isAdded ? 'Go to cart' : (
-                  'Add to cart'
-                )}
+                {comingSoon ? 'Coming soon' : !variantInStock ? 'Sold out' : addLabel}
               </button>
               {!comingSoon && variantInStock && (
                 <button
@@ -538,11 +538,9 @@ export default function ProductDetailPage({ id }: { id?: string }) {
               <button
                 onClick={handleAddToCart}
                 disabled={isAdding}
-                className={`h-12 px-5 rounded-xl text-xs font-bold tracking-wider uppercase whitespace-nowrap active:scale-[0.98] transition-colors cursor-pointer ${
-                  isAdded ? 'bg-[#8bb56e] text-white' : 'bg-[#1b261b] text-white'
-                }`}
+                className={`h-12 px-5 rounded-xl text-xs font-bold tracking-wider uppercase whitespace-nowrap active:scale-[0.98] transition-colors cursor-pointer ${addLook}`}
               >
-                {isAdding ? 'Adding…' : isAdded ? 'Go to cart' : 'Add to cart'}
+                {addLabel}
               </button>
             </div>
           </div>

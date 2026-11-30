@@ -220,6 +220,29 @@ describe('admin product editor', () => {
     }
   })
 
+  it('opens the product page on a chosen photo while cards keep the main one', async () => {
+    if (!available) return
+    const before = (await app.inject({ method: 'GET', url: `/v1/products/${SLUG}` })).json()
+    try {
+      // Two photos to choose between.
+      expect((await patchProduct({ images: ['/products/green-tea-alt.webp'] })).statusCode).toBe(200)
+      const res = await patchProduct({ pagePhoto: '/products/green-tea-alt.webp' })
+      expect(res.statusCode, res.body).toBe(200)
+      const shown = (await app.inject({ method: 'GET', url: `/v1/products/${SLUG}` })).json()
+      expect(shown.pagePhoto).toBe('/products/green-tea-alt.webp')
+      expect(shown.imageSrc).toBe(before.imageSrc)
+
+      // Not one of this tea's photos: refused.
+      expect((await patchProduct({ pagePhoto: '/products/first-flush.webp' })).statusCode).toBe(400)
+
+      // Removing the chosen photo clears the choice.
+      expect((await patchProduct({ images: [] })).statusCode).toBe(200)
+      expect((await app.inject({ method: 'GET', url: `/v1/products/${SLUG}` })).json().pagePhoto).toBeNull()
+    } finally {
+      await db.update(products).set({ images: before.images, pagePhoto: null }).where(eq(products.slug, SLUG))
+    }
+  })
+
   it('refuses a photo path that is not on this site', async () => {
     if (!available) return
     for (const imageSrc of ['https://example.com/x.webp', '/../etc/passwd.png', '/products/x.exe']) {

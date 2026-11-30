@@ -34,9 +34,11 @@ interface ProductsSectionProps {
   mobileLayout?: 'shelf' | 'grid'
   /** Shown under the heading, above the Taste Matcher prompt, search and filters. */
   notice?: ReactNode
+  /** The shop page: a short header, the Taste Matcher as a link beside the filters, so the teas show sooner. */
+  compact?: boolean
 }
 
-export default function ProductsSection({ showHeading = true, headingLevel = 'h2', showFilters = false, searchQuery = '', mobileLayout = 'shelf', notice }: ProductsSectionProps) {
+export default function ProductsSection({ showHeading = true, headingLevel = 'h2', showFilters = false, searchQuery = '', mobileLayout = 'shelf', notice, compact = false }: ProductsSectionProps) {
   const { openQuiz } = useUi()
   // Keep heading levels sequential below the section heading (no h1 → h3 skip).
   const SubHeading = headingLevel === 'h1' ? 'h2' : 'h3'
@@ -78,22 +80,24 @@ export default function ProductsSection({ showHeading = true, headingLevel = 'h2
   }, [products, category, sort, search])
 
   return (
-    <section ref={sectionRef} className="px-6 md:px-12 lg:px-16 py-16 md:py-32 max-w-[1400px] mx-auto bg-[#f9faf7]">
+    <section ref={sectionRef} className={`px-6 md:px-12 lg:px-16 ${compact ? 'pt-6 pb-16 md:pt-10 md:pb-24' : 'py-16 md:py-32'} max-w-[1400px] mx-auto bg-[#f9faf7]`}>
       {showHeading && (
-        <div className={`${shelf ? 'text-left md:text-center' : 'text-center'} max-w-2xl mx-auto mb-6 md:mb-16`}>
-          <span className="text-[#4a7333] text-[11px] md:text-xs font-mono tracking-[0.3em] uppercase block mb-3 md:mb-4">Single-Origin Darjeeling</span>
-          <BlurText as={headingLevel} text="Our Collections" delay={120} className={`${shelf ? 'justify-start md:justify-center' : 'justify-center'} text-[#1b261b] text-3xl md:text-4xl lg:text-5xl font-sans font-bold tracking-tight mb-3 md:mb-6`} />
-          <p className="text-[#4a584a] text-sm md:text-base leading-relaxed">
-            Hand-selected whole leaf teas sourced directly from estate gardens
-            <span className="hidden md:inline"> and packaged to preserve complex terroir and freshness</span>.
-          </p>
+        <div className={`${shelf ? 'text-left md:text-center' : 'text-center'} max-w-2xl mx-auto ${compact ? 'mb-4 md:mb-6' : 'mb-6 md:mb-16'}`}>
+          <span className={`text-[#4a7333] text-[11px] md:text-xs font-mono tracking-[0.3em] uppercase block ${compact ? 'mb-2' : 'mb-3 md:mb-4'}`}>Single-Origin Darjeeling</span>
+          <BlurText as={headingLevel} text="Our Collections" delay={120} className={`${shelf ? 'justify-start md:justify-center' : 'justify-center'} text-[#1b261b] font-sans font-bold tracking-tight ${compact ? 'text-3xl md:text-4xl mb-0' : 'text-3xl md:text-4xl lg:text-5xl mb-3 md:mb-6'}`} />
+          {!compact && (
+            <p className="text-[#4a584a] text-sm md:text-base leading-relaxed">
+              Hand-selected whole leaf teas sourced directly from estate gardens
+              <span className="hidden md:inline"> and packaged to preserve complex terroir and freshness</span>.
+            </p>
+          )}
         </div>
       )}
 
       {notice}
 
-      {/* Taste Matcher — one tappable row on phones */}
-      <button
+      {/* Taste Matcher — one tappable row on phones (the shop has it as a link beside the filters) */}
+      {!compact && <button
         onClick={openQuiz}
         className="md:hidden w-full mb-6 flex items-center gap-3 text-left bg-[#8bb56e]/10 border border-[#8bb56e]/25 rounded-2xl px-4 py-3 cursor-pointer active:scale-[0.99] transition-transform"
       >
@@ -109,10 +113,10 @@ export default function ProductsSection({ showHeading = true, headingLevel = 'h2
         <svg className="w-4 h-4 text-[#4a7333] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
         </svg>
-      </button>
+      </button>}
 
       {/* Taste Matcher teaser (tablet/desktop) */}
-      <div className="hidden md:flex max-w-6xl mx-auto mb-10 flex-row items-center justify-between gap-4 bg-[#8bb56e]/10 md:bg-white border border-[#8bb56e]/20 md:border-[#1b261b]/10 rounded-2xl px-4 md:px-6 py-4 md:py-5 shadow-[0_4px_20px_rgba(27,38,27,0.03)]">
+      <div className={`${compact ? 'hidden' : 'hidden md:flex'} max-w-6xl mx-auto mb-10 flex-row items-center justify-between gap-4 bg-[#8bb56e]/10 md:bg-white border border-[#8bb56e]/20 md:border-[#1b261b]/10 rounded-2xl px-4 md:px-6 py-4 md:py-5 shadow-[0_4px_20px_rgba(27,38,27,0.03)]`}>
         <div className="flex items-center gap-3">
           <div className="bg-[#8bb56e]/20 md:bg-[#8bb56e]/10 p-2.5 rounded-full md:rounded-lg text-[#4a7333] flex-shrink-0">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -137,8 +141,8 @@ export default function ProductsSection({ showHeading = true, headingLevel = 'h2
 
       {/* Search */}
       {showFilters && (
-        <div className="max-w-6xl mx-auto mb-4">
-          <div className="relative w-full sm:max-w-md sm:mx-auto">
+        <div className={`max-w-6xl mx-auto mb-4 ${compact ? 'flex flex-col sm:flex-row sm:items-center sm:justify-center gap-2 sm:gap-5' : ''}`}>
+          <div className={`relative w-full sm:max-w-md ${compact ? '' : 'sm:mx-auto'}`}>
             <label htmlFor="tea-search" className="sr-only">Search teas</label>
             <svg
               className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4a584a] pointer-events-none"
@@ -158,6 +162,15 @@ export default function ProductsSection({ showHeading = true, headingLevel = 'h2
               className="w-full bg-white border border-[#1b261b]/10 rounded-full pl-11 pr-4 py-3 text-sm focus:border-[#8bb56e] transition-colors placeholder:text-[#1b261b]/30"
             />
           </div>
+          {compact && (
+            <button
+              type="button"
+              onClick={openQuiz}
+              className="self-center flex-shrink-0 text-xs text-[#4a584a] hover:text-[#4a7333] transition-colors cursor-pointer"
+            >
+              Not sure where to begin? <span className="font-bold text-[#4a7333] underline underline-offset-2">Take the Taste Matcher</span>
+            </button>
+          )}
         </div>
       )}
 

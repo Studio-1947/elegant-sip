@@ -3565,6 +3565,12 @@
                               "type": "string"
                             }
                           },
+                          "pagePhoto": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "category": {
                             "type": "string"
                           },
@@ -3925,6 +3931,12 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "pagePhoto": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "category": {
                       "type": "string"
@@ -10737,6 +10749,12 @@
                               "type": "string"
                             }
                           },
+                          "pagePhoto": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "category": {
                             "type": "string"
                           },
@@ -11854,6 +11872,19 @@
                       "maxLength": 200,
                       "pattern": "^\\/(?!.*\\.\\.)[A-Za-z0-9/_.-]+\\.(webp|png|jpe?g|avif)$"
                     }
+                  },
+                  "pagePhoto": {
+                    "description": "The photo the product page opens on (one of the product's photos); null opens on the main photo. Cards keep the main photo.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200,
+                        "pattern": "^\\/(?!.*\\.\\.)[A-Za-z0-9/_.-]+\\.(webp|png|jpe?g|avif)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "category": {
                     "type": "string",

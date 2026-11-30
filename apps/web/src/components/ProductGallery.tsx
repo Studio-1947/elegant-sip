@@ -1,14 +1,18 @@
 import { useState } from 'react'
-import { describeProductImage, getProductImages, type Product } from '../data/products'
+import { describeProductImage, getProductPageImages, type Product } from '../data/products'
+import PhotoLightbox from './PhotoLightbox'
 import SkeletonImage from './SkeletonImage'
 
 /**
  * Product page photos: one large image, previous/next arrows, and a row of
  * thumbnails. Collapses to the plain image when a product has a single photo.
+ * Opens on the lead photo set in the admin (the loose-leaf shot), and the
+ * large photo opens full size on click.
  */
 export default function ProductGallery({ product }: { product: Product }) {
-  const images = getProductImages(product)
+  const images = getProductPageImages(product)
   const [index, setIndex] = useState(0)
+  const [zoomed, setZoomed] = useState(false)
   const current = images[Math.min(index, images.length - 1)]
   const many = images.length > 1
 
@@ -24,6 +28,12 @@ export default function ProductGallery({ product }: { product: Product }) {
           if (e.key === 'ArrowRight') step(1)
         }}
       >
+        <button
+          type="button"
+          onClick={() => setZoomed(true)}
+          aria-label={`View photo ${index + 1} full size`}
+          className="block w-full h-full cursor-zoom-in"
+        >
         <SkeletonImage
           // Remount per photo so the shimmer shows while the next one loads.
           key={current}
@@ -36,6 +46,7 @@ export default function ProductGallery({ product }: { product: Product }) {
           wrapperClassName="w-full h-full"
           className="w-full h-full object-cover"
         />
+        </button>
 
         {many && (
           <>
@@ -47,6 +58,16 @@ export default function ProductGallery({ product }: { product: Product }) {
           </>
         )}
       </div>
+
+      {zoomed && (
+        <PhotoLightbox
+          photos={images.map((src) => ({ src, alt: describeProductImage(product, src) }))}
+          index={Math.min(index, images.length - 1)}
+          onIndex={setIndex}
+          onClose={() => setZoomed(false)}
+          label={`${product.name} photos`}
+        />
+      )}
 
       {many && (
         <div className="relative mt-4 flex gap-3 overflow-x-auto overflow-y-hidden snap-x no-scrollbar" role="group" aria-label={`${product.name} photos`}>

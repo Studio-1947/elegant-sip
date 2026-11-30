@@ -82,6 +82,8 @@ export const productSchema = z.object({
   imageSrc: z.string(),
   /** Extra photos after `imageSrc`, in display order. */
   images: z.array(z.string()),
+  /** The photo the product page opens on, e.g. the loose-leaf shot; null opens on imageSrc. Cards always use imageSrc. */
+  pagePhoto: z.string().nullable().optional(),
   category: z.string(),
   tastingNotes: z.array(z.string()),
   bodyLevel: z.number().int().min(1).max(5).nullable(),

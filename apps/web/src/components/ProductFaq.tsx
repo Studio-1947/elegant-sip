@@ -14,18 +14,19 @@ const PRODUCT_QUESTIONS = [
 ]
 
 /**
- * A short FAQ under "You May Also Love" on every product page: five answers
+ * A short FAQ, on every product page (under "You May Also Love") and at the
+ * end of the home page: five answers
  * from the FAQ page (the guarantee follows the shop setting and drops out
  * while it is off), with a link to the rest.
  */
-export default function ProductFaq() {
+export default function ProductFaq({ className = 'mt-24' }: { className?: string }) {
   const all = faqsFor(useStoreSettings().guarantee)
   const faqs = PRODUCT_QUESTIONS.flatMap((q) => all.filter((f) => f.question === q))
   const [openQuestion, setOpenQuestion] = useState<string | null>(faqs[0]?.question ?? null)
   if (faqs.length === 0) return null
 
   return (
-    <section aria-labelledby="product-faq-heading" className="mt-24 max-w-3xl mx-auto">
+    <section aria-labelledby="product-faq-heading" className={`max-w-3xl mx-auto ${className}`}>
       <div className="text-center mb-10">
         <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">Good to Know</span>
         <h2 id="product-faq-heading" className="text-2xl md:text-3xl font-bold uppercase tracking-tight">

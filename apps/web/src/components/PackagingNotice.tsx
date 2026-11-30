@@ -4,7 +4,14 @@
  * the homepage. Remove once the new packs are standard.
  * `className` sets the spacing around it.
  */
-export default function PackagingNotice({ className = '' }: { className?: string }) {
+export default function PackagingNotice({ className = '', compact = false }: { className?: string; compact?: boolean }) {
+  // The shop page: one short line, so the teas show sooner.
+  if (compact)
+    return (
+      <p role="note" className={`max-w-2xl mx-auto rounded-full border border-[#b0782e]/25 bg-[#fdf6ea] px-4 py-2 text-center text-xs leading-relaxed text-[#4a584a] ${className}`}>
+        <span className="font-bold text-[#9a6522]">Packaging update:</span> your order may arrive in transitional packaging. The tea inside is unchanged.
+      </p>
+    )
   return (
     <div
       role="note"

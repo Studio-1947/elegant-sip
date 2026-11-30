@@ -69,6 +69,7 @@ export function applyLiveCatalogue(live: readonly Product[]): void {
         longDescription: fresh.longDescription,
         imageSrc: fresh.imageSrc,
         images: fresh.images,
+        pagePhoto: fresh.pagePhoto,
         category: fresh.category,
         tastingNotes: fresh.tastingNotes,
         bodyLevel: fresh.bodyLevel,
@@ -100,6 +101,13 @@ const BEST_SELLERS: ReadonlySet<string> = new Set(['first-flush', 'golden-needle
 export const isBestSeller = (product: Product): boolean => BEST_SELLERS.has(product.slug)
 
 export const getProductImages = (product: Product): string[] => [product.imageSrc, ...(product.images ?? [])]
+
+/** The product page's order: the chosen lead photo (e.g. the loose-leaf shot) first, then the rest as set in the admin. */
+export const getProductPageImages = (product: Product): string[] => {
+  const all = getProductImages(product)
+  const lead = product.pagePhoto
+  return lead && all.includes(lead) ? [lead, ...all.filter((src) => src !== lead)] : all
+}
 
 /** Alt text for a product photo, read from its filename suffix. */
 export const describeProductImage = (product: Product, src: string): string => {

@@ -114,17 +114,21 @@ export default function ProductTile({ product, sizes = '45vw' }: { product: Prod
         </button>
       </div>
 
-      {/* Text — fixed slots so neighbouring tiles line up */}
+      {/* Text: the name takes only the lines it needs (no reserved empty line),
+          then a two-line description. Price and button sit at the bottom, so
+          neighbouring tiles still line up there. */}
       <div className="flex flex-col flex-grow pt-3">
         <span className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#4a584a] mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
           {varietyOf(product) ?? product.category}
         </span>
-        <Link to={href} className="mb-1.5">
-          <h3 className="text-[#1b261b] text-[15px] font-bold leading-snug line-clamp-2 min-h-[2lh]" title={product.name}>
+        <Link to={href} className="mb-1">
+          <h3 className="text-[#1b261b] text-[15px] font-bold leading-snug line-clamp-2" title={product.name}>
             {teaNameOf(product)}
           </h3>
         </Link>
+        <p className="text-xs text-[#4a584a] leading-relaxed line-clamp-2 mb-3">{product.description}</p>
 
+        <div className="mt-auto">
         <div className="flex items-baseline gap-1.5 h-6 mb-3 whitespace-nowrap overflow-hidden">
           {comingSoon ? (
             <span className="text-[11px] font-mono uppercase tracking-wider text-[#4a7333]">Price soon</span>
@@ -145,7 +149,7 @@ export default function ProductTile({ product, sizes = '45vw' }: { product: Prod
         <button
           onClick={comingSoon ? () => navigate(href) : handleAdd}
           disabled={!comingSoon && !inStock}
-          className={`mt-auto h-10 w-full rounded-lg text-[11px] font-bold tracking-wider uppercase transition-colors active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`h-10 w-full rounded-lg text-[11px] font-bold tracking-wider uppercase transition-colors active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 ${
             comingSoon
               ? 'border border-[#1b261b]/20 text-[#1b261b]'
               : !inStock
@@ -170,6 +174,7 @@ export default function ProductTile({ product, sizes = '45vw' }: { product: Prod
             </>
           )}
         </button>
+        </div>
         <span aria-live="polite" className="sr-only">{added ? `${product.name} added to your cart` : ''}</span>
       </div>
     </article>

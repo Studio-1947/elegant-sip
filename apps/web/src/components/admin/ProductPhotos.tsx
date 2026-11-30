@@ -13,6 +13,8 @@ const MAX_BYTES = 15 * 1024 * 1024
  * Main photo plus gallery. Every change saves straight away: uploads (click or
  * drag in) are re-encoded by the API and added to the end, and the order here
  * is the order on the product page. The first photo is the one on cards.
+ * One photo can be set to lead the product page instead (the loose-leaf shot),
+ * while cards keep the main photo.
  */
 export default function ProductPhotos({ product, onSaved, notify }: { product: Product; onSaved: () => void; notify: (n: Notice) => void }) {
   const { confirm } = useFeedback()
@@ -20,6 +22,24 @@ export default function ProductPhotos({ product, onSaved, notify }: { product: P
   const [dragging, setDragging] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const photos = [product.imageSrc, ...product.images]
+  const pageLead = product.pagePhoto ?? null
+
+  const setPageLead = async (src: string | null, label: string) => {
+    setBusy(label)
+    try {
+      await api.admin.updateProduct(product.slug, { pagePhoto: src })
+      notify({
+        tone: 'ok',
+        title: src ? 'Product page now opens on this photo' : 'Product page opens on the main photo again',
+        text: 'Cards keep the main photo. The site shows it on the next page load.',
+      })
+      onSaved()
+    } catch (cause) {
+      notify({ tone: 'error', text: errorText(cause, 'The photo could not be saved.') })
+    } finally {
+      setBusy(null)
+    }
+  }
 
   const save = async (next: string[], label: string, message: string) => {
     setBusy(label)
@@ -85,9 +105,10 @@ export default function ProductPhotos({ product, onSaved, notify }: { product: P
             className="adm-rise group relative aspect-square overflow-hidden rounded-2xl bg-[#f2f4ef] ring-1 ring-[#1b261b]/[0.08]"
           >
             <img src={src} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
-            {i === 0 && (
-              <span className="absolute left-2.5 top-2.5 rounded-full bg-[#1b261b] px-2.5 py-1 text-[10px] font-bold text-white shadow">★ Main photo</span>
-            )}
+            <span className="absolute left-2.5 top-2.5 flex flex-col items-start gap-1">
+              {i === 0 && <span className="rounded-full bg-[#1b261b] px-2.5 py-1 text-[10px] font-bold text-white shadow">★ Main photo</span>}
+              {src === pageLead && <span className="rounded-full bg-[#4a7333] px-2.5 py-1 text-[10px] font-bold text-white shadow">🍃 Opens product page</span>}
+            </span>
             {busy?.endsWith(`-${i}`) && (
               <div className="absolute inset-0 grid place-items-center bg-white/60 backdrop-blur-[1px]">
                 <Spinner className="h-6 w-6 text-[#4a7333]" />
@@ -110,6 +131,17 @@ export default function ProductPhotos({ product, onSaved, notify }: { product: P
                     ★
                   </button>
                 )}
+                <button
+                  type="button"
+                  disabled={!!busy}
+                  onClick={() => void setPageLead(src === pageLead ? null : src, `lead-${i}`)}
+                  className={iconButton}
+                  aria-pressed={src === pageLead}
+                  aria-label={src === pageLead ? 'Stop opening the product page on this photo' : 'Open the product page on this photo'}
+                  title={src === pageLead ? 'Stop opening the product page on this photo' : 'Open the product page on this photo (cards keep the main photo)'}
+                >
+                  🍃
+                </button>
               </span>
               <button
                 type="button"

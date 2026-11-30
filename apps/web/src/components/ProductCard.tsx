@@ -132,15 +132,15 @@ export default function ProductCard({ product }: { product: Product }) {
 
       {/* ── Info block ── */}
       <div className="p-5 md:p-6 flex flex-col flex-grow">
-        {/* Category above the tea's name (as on ProductTile), then price on its own
-            fixed-height row, so every card lines up whatever the name length or
-            whether the tea is priced yet. The label row keeps its height when a
+        {/* Category above the tea's name ("FIRST FLUSH" / "Morning Dew"), then
+            price straight under it: the name takes only the lines it needs, so a
+            short name leaves no empty gap. The label row keeps its height when a
             tea has no category. */}
         <span className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#4a7333] mb-1 min-h-[1lh] whitespace-nowrap overflow-hidden text-ellipsis">
           {varietyOf(product)}
         </span>
         <Link to={`/product/${product.slug}`} className="hover:text-[#4a7333] transition-colors mb-1.5">
-          <h3 className="text-[#1b261b] text-lg lg:text-xl font-bold font-sans tracking-wide leading-snug line-clamp-2 min-h-[2lh]" title={product.name}>{teaNameOf(product)}</h3>
+          <h3 className="text-[#1b261b] text-lg lg:text-xl font-bold font-sans tracking-wide leading-snug line-clamp-2" title={product.name}>{teaNameOf(product)}</h3>
         </Link>
         <div className="flex items-center h-8 mb-1">
           {comingSoon ? (

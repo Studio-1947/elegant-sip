@@ -1,9 +1,8 @@
 import ScrollExpand from './ScrollExpand'
-import HeroIntroSection from './HeroIntroSection'
-import StatsGridSection from './StatsGridSection'
-import HarvestShowcaseSection from './HarvestShowcaseSection'
+import StorySection from './StorySection'
 import ThreePillarsSection from './ThreePillarsSection'
 import CanisterShowcaseSection from './CanisterShowcaseSection'
+import { HOME_JAR_SHOWCASE } from '../lib/features'
 import ProductsSection from './ProductsSection'
 import PackagingNotice from './PackagingNotice'
 import PackageShowcaseSection from './PackageShowcaseSection'
@@ -13,6 +12,7 @@ import StatsBarSection from './StatsBarSection'
 import TrustBadgesSection from './TrustBadgesSection'
 import NewsletterSection from './NewsletterSection'
 import GoogleReviewsSection from './GoogleReviewsSection'
+import ProductFaq from './ProductFaq'
 import Footer from './Footer'
 
 /**
@@ -37,11 +37,10 @@ export default function HeroScrollSection() {
           {/* Gradient transition from transparent video to solid light paper */}
           <div className="h-32 bg-gradient-to-b from-transparent to-[#f9faf7]" />
 
-          <HeroIntroSection />
-          <StatsGridSection />
-          <HarvestShowcaseSection />
+          <StorySection />
           <ThreePillarsSection />
-          <CanisterShowcaseSection />
+          {/* Hidden for now (lib/features.ts) */}
+          {HOME_JAR_SHOWCASE && <CanisterShowcaseSection />}
           <ProductsSection notice={<PackagingNotice className="mb-8 md:mb-12" />} />
           <PackageShowcaseSection />
           <TestimonialsSection />
@@ -50,6 +49,8 @@ export default function HeroScrollSection() {
           <TrustBadgesSection />
           <GoogleReviewsSection />
           <NewsletterSection />
+          {/* Short FAQ, with "See all FAQs" on to /faq */}
+          <ProductFaq className="px-6 md:px-12 py-16 md:py-24" />
           <Footer />
         </div>
       </ScrollExpand>
