@@ -635,7 +635,7 @@ directions and the product page renders a "Visit the garden" cross-link.
 ### Commerce libs (`src/lib/`)
 
 - `pricing.ts` — whole-rupee INR. GST **5%** (applied to goods *and* shipping),
-  free shipping at **₹4,000+**, Standard ₹150 / Express ₹450. Cart and checkout
+  free shipping at **₹1,000+**, Standard ₹30 / Express ₹300. Cart and checkout
   both consume `getOrderPricing()`; never duplicate money math in components.
 - `currency.ts` — `formatINR()` with Indian digit grouping (`₹1,25,000`), and a
   finite-number guard so a bad value never renders as "₹NaN".

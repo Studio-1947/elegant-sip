@@ -64,7 +64,7 @@ export const SHIPPING_METHODS: readonly ShippingMethod[] = [
     id: 'express',
     label: 'Express',
     detail: '1–2 business days',
-    fee: 450 * RUPEE,
+    fee: 300 * RUPEE,
     freeOver: null,
   },
 ]

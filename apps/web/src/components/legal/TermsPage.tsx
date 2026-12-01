@@ -9,7 +9,7 @@ export default function TermsPage() {
     'The terms that govern use of the Elegant Sip site and any order placed through it.',
   )
   return (
-    <LegalLayout label="Legal" title="Terms & Conditions" updated="November 10, 2026">
+    <LegalLayout label="Legal" title="Terms & Conditions" updated="December 1, 2026">
       <p className="text-sm text-[#4a584a] leading-relaxed -mt-4">
         <strong className="text-[#1b261b]">Elegant Sip</strong> ("we," "us," "our"). Please read
         these terms before using elegantsip.in (the "Site"). By browsing or using the Site, you
@@ -64,7 +64,7 @@ export default function TermsPage() {
         <ul className={listClass}>
           <li>
             We currently ship <strong className="text-[#1b261b]">within India</strong>. Standard
-            delivery is ₹30 (free on orders of ₹1,000 or more) and express is ₹450; both are
+            delivery is ₹30 (free on orders of ₹1,000 or more) and express is ₹300; both are
             estimates, not guarantees.
           </li>
           <li>

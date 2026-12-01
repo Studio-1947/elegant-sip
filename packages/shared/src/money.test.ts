@@ -31,7 +31,7 @@ describe('calculatePricing', () => {
   })
 
   it('never makes express free, however large the order', () => {
-    expect(calculatePricing({ subtotal: rupees(100_000), shippingMethod: 'express' }).shippingFee).toBe(rupees(450))
+    expect(calculatePricing({ subtotal: rupees(100_000), shippingMethod: 'express' }).shippingFee).toBe(rupees(300))
   })
 
   it('applies the discount before testing the free-shipping threshold', () => {
@@ -108,7 +108,7 @@ describe('calculatePricing', () => {
       { subtotal: 585, discount: 0, method: 'standard', shipping: 30, tax: 29, total: 615 },
       { subtotal: 1000, discount: 0, method: 'standard', shipping: 0, tax: 48, total: 1000 },
       // One Golden Needle by express.
-      { subtotal: 3157, discount: 0, method: 'express', shipping: 450, tax: 172, total: 3607 },
+      { subtotal: 3157, discount: 0, method: 'express', shipping: 300, tax: 165, total: 3457 },
       // First Flush + Green Tea — over ₹1,000, so shipping is free.
       { subtotal: 1446, discount: 0, method: 'standard', shipping: 0, tax: 69, total: 1446 },
     ] as const
