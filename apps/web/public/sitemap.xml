@@ -20,11 +20,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://elegantsip.in/#/gardens</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://elegantsip.in/#/brewing</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

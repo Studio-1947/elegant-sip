@@ -143,25 +143,6 @@ export const isInStock = (product: Product): boolean =>
 /** Lowest variant price in paise, or null for a product with no price yet. */
 export const fromPrice = (product: Product): number | null => product.fromPrice
 
-/* ── Gardens ──────────────────────────────────────────────────────────────── */
-
-export const getGarden = (slug: string | undefined): Garden | undefined =>
-  slug ? GARDENS.find((g) => g.slug === slug) : undefined
-
-/**
- * The garden a product comes from.
- *
- * Resolved through the API's explicit product↔garden link rather than by
- * matching an estate name against a garden name — the audit found the old
- * string comparison silently resolved to nothing for every product.
- */
-export const getGardenForProduct = (slug: string | undefined): Garden | undefined =>
-  slug ? GARDENS.find((g) => g.productSlugs.includes(slug)) : undefined
-
-/** Back-compat for callers that still pass an estate name. */
-export const getGardenByEstate = (estate: string | undefined): Garden | undefined =>
-  estate ? GARDENS.find((g) => g.name === estate) : undefined
-
 /* ── Journal ──────────────────────────────────────────────────────────────── */
 
 export const getArticle = (slug: string | undefined): JournalPost | undefined =>

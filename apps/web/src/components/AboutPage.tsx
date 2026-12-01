@@ -29,8 +29,6 @@ export default function AboutPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent flex items-end">
           <div className="max-w-5xl mx-auto w-full px-6 md:px-12 pb-14">
             <span className="text-[#a8cf8a] text-xs font-mono font-bold tracking-[0.3em] uppercase block mb-4">Our Story</span>
-            {/* Must not duplicate /gardens' h1 — two indexable pages sharing a
-                heading compete with each other for the same query. */}
             <h1 className="text-white text-4xl md:text-6xl font-bold uppercase tracking-tight leading-[1.05]">
               Darjeeling Tea, <span className="text-[#a8cf8a]">Direct from the Garden</span>
             </h1>
@@ -88,7 +86,7 @@ export default function AboutPage() {
       <div className="max-w-5xl mx-auto px-6 md:px-12 py-24 grid grid-cols-1 md:grid-cols-3 gap-8">
         {[
           // Kept to what the shop can show today (UX audit): estates are named on a tea page only once confirmed.
-          { title: 'Origin', text: 'The Gardens page shows the Darjeeling gardens we buy from, and a tea page names its garden once that lot is confirmed.' },
+          { title: 'Origin', text: 'Every tea comes from a named Darjeeling garden, shown on its tea page once that lot is confirmed.' },
           { title: 'Craft', text: 'Hand-rolled, shade-dried, slow-oxidized under the guidance of tea masters.' },
           { title: 'Experience', text: 'Brewing cards with every order: temperature curves, steep counts, tasting notes.' },
         ].map((v) => (
