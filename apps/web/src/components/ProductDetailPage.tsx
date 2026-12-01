@@ -1,6 +1,6 @@
 import ProductGallery from './ProductGallery'
 import { useEffect, useRef, useState } from 'react'
-import { getProduct, getDefaultVariant, getGardenForProduct, getProductImages, PRODUCTS } from '../data/products'
+import { getProduct, getDefaultVariant, getProductImages, PRODUCTS } from '../data/products'
 import { api, type ReviewView } from '../lib/api'
 import { Link, navigate, useDocumentMeta, useJsonLd } from '../lib/router'
 import { useCart } from './CartContext'
@@ -223,8 +223,6 @@ export default function ProductDetailPage({ id }: { id?: string }) {
     ...buyable.filter((p) => p.category !== product.category),
   ].slice(0, 3)
   const activeVariant = variant!
-  // Resolved through the API's explicit product↔garden link, not a name match.
-  const garden = getGardenForProduct(product.slug)
 
   // This pack is already in the cart: the buttons stay green and read "Add more", as on the product cards.
   const inCart = cart.some((item) => item.productSlug === product.slug && item.size === activeVariant.size)
@@ -471,7 +469,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
         )}
 
         {/* Details: Origin + Flavor + Brewing */}
-        <ProductInfoCards product={product} garden={garden} />
+        <ProductInfoCards product={product} />
 
         {/* Reviews */}
         <ProductReviews

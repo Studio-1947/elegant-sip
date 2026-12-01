@@ -19,8 +19,8 @@ const BADGES = [
   },
   {
     title: 'More About Our Tea',
-    text: 'Where each tea grows, how it is made, and the gardens we buy from.',
-    href: '/gardens',
+    text: 'Where each tea grows, how it is made, and how we buy it.',
+    href: '/about',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
         <path strokeLinecap="round" strokeLinejoin="round" d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l9-9" />

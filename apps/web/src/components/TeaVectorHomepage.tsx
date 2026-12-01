@@ -28,7 +28,6 @@ const OrderPage = lazy(() => import('./OrderPage'))
 const AccountPage = lazy(() => import('./AccountPage'))
 const AdminPage = lazy(() => import('./AdminPage'))
 const BrewingGuidePage = lazy(() => import('./BrewingGuidePage'))
-const GardensPage = lazy(() => import('./GardensPage'))
 const PrivacyPage = lazy(() => import('./legal/PrivacyPage'))
 const TermsPage = lazy(() => import('./legal/TermsPage'))
 const ShippingReturnsPage = lazy(() => import('./legal/ShippingReturnsPage'))
@@ -246,9 +245,6 @@ export default function TeaVectorHomepage() {
       break
     case 'brewing':
       page = <BrewingGuidePage />
-      break
-    case 'gardens':
-      page = <GardensPage />
       break
     case 'privacy':
       page = <PrivacyPage />

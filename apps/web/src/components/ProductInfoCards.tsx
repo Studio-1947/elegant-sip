@@ -1,8 +1,7 @@
-import { type Product, type Garden } from '../data/products'
-import { Link } from '../lib/router'
+import { type Product } from '../data/products'
 
 /** The Origin / Flavor Profile / Brewing Guide card grid on the product page. */
-export default function ProductInfoCards({ product, garden }: { product: Product; garden?: Garden }) {
+export default function ProductInfoCards({ product }: { product: Product }) {
   const cards = [product.origin, product.flavorProfile, product.brewingGuide].filter(Boolean).length
   if (cards === 0) return null
 
@@ -31,23 +30,10 @@ export default function ProductInfoCards({ product, garden }: { product: Product
             ).map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4">
                 <dt className="text-[#4a584a]">{label}</dt>
-                <dd className="font-medium text-right">
-                  {label === 'Estate' && garden ? (
-                    <Link to="/gardens" className="underline decoration-[#8bb56e]/50 underline-offset-2 hover:text-[#4a7333] transition-colors">
-                      {value}
-                    </Link>
-                  ) : (
-                    value
-                  )}
-                </dd>
+                <dd className="font-medium text-right">{value}</dd>
               </div>
             ))}
           </dl>
-          {garden && (
-            <Link to="/gardens" className="inline-block mt-4 text-[11px] font-mono tracking-widest uppercase text-[#4a7333] hover:text-[#1b261b] transition-colors">
-              Visit the garden →
-            </Link>
-          )}
         </div>
       )}
 

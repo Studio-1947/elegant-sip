@@ -114,7 +114,6 @@ export default function Footer() {
             <h2 className={headingClass}>Learn</h2>
             <ul className={listClass}>
               <li><Link to="/about" className={linkClass}>Our Story</Link></li>
-              <li><Link to="/gardens" className={linkClass}>The Gardens</Link></li>
               <li><Link to="/journal" className={linkClass}>Journal</Link></li>
               <li><Link to="/brewing" className={linkClass}>Brewing Guide</Link></li>
             </ul>

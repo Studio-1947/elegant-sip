@@ -51,13 +51,6 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     priority: 0.6,
     changefreq: 'monthly',
   },
-  '/gardens': {
-    title: pageTitle('The Darjeeling Gardens We Buy From'),
-    description:
-      'The Darjeeling gardens we buy from: where they sit in the hills, how high they grow, and how altitude and season shape the cup.',
-    priority: 0.6,
-    changefreq: 'monthly',
-  },
   '/brewing': {
     title: pageTitle('How to Brew Darjeeling Tea'),
     description:

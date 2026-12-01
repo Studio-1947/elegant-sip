@@ -10,7 +10,7 @@ import { useIsMobile } from '../lib/useMediaQuery'
 const NAV_LINKS = [
   { to: '/shop', label: 'Shop', sections: ['shop', 'product'] },
   { to: '/journal', label: 'Journal', sections: ['journal'] },
-  { to: '/about', label: 'About', sections: ['about', 'gardens'] },
+  { to: '/about', label: 'About', sections: ['about'] },
   { to: '/contact', label: 'Support', sections: ['contact', 'faq', 'shipping', 'privacy', 'terms'] },
 ]
 

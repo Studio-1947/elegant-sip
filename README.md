@@ -628,9 +628,9 @@ as free.
 disabled buttons, no JSON-LD offer, and are excluded from related-product rails.
 To activate one: set real price/stock and delete the `status` field.
 
-`Product.origin.estate` must match a `Garden.name`, and that garden's
-`productIds` must list the product — `getGardenByEstate` links them in both
-directions and the product page renders a "Visit the garden" cross-link.
+A product shows "From <garden> · <region>" under its name once staff link it
+to a garden in the admin (the garden's `productSlugs` lists the product). There
+is no public gardens page.
 
 ### Commerce libs (`src/lib/`)
 
