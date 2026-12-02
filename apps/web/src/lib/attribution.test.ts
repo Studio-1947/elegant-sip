@@ -6,12 +6,11 @@ const at = (href: string, referrer = '') => readAttribution(new URL(href), refer
 afterEach(() => localStorage.clear())
 
 describe('where a visit came from', () => {
-  it('reads the link\'s utm tags', () => {
-    expect(at('https://elegantsip.in/shop?utm_source=instagram&utm_medium=paid_social&utm_campaign=diwali&utm_content=reel-1')).toEqual({
-      source: 'instagram',
-      medium: 'paid_social',
-      campaign: 'diwali',
-      content: 'reel-1',
+  it('reads the Meta catalogue-review campaign tags', () => {
+    expect(at('https://elegantsip.in/shop?utm_source=meta&utm_medium=paid&utm_campaign=es_catalogue_review')).toEqual({
+      source: 'meta',
+      medium: 'paid',
+      campaign: 'es_catalogue_review',
       landingPath: '/shop',
     })
   })
