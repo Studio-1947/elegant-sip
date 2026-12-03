@@ -581,6 +581,7 @@ export default function CheckoutPage() {
             shippingFee={shippingFee}
             estimatedTax={estimatedTax}
             finalTotal={finalTotal}
+            paymentsAvailable={paymentsAvailable}
           />
         </div>
       </div>

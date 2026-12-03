@@ -10,10 +10,12 @@ interface CheckoutSummaryProps {
   shippingFee: number
   estimatedTax: number
   finalTotal: number
+  /** Hidden when the store has online payments switched off, so we never promise Razorpay. */
+  paymentsAvailable?: boolean | null
 }
 
 /** Sticky order-summary sidebar on the checkout page. */
-export default function CheckoutSummary({ cart, subtotal, discount, coupon, shippingFee, estimatedTax, finalTotal }: CheckoutSummaryProps) {
+export default function CheckoutSummary({ cart, subtotal, discount, coupon, shippingFee, estimatedTax, finalTotal, paymentsAvailable }: CheckoutSummaryProps) {
   return (
     <div className="bg-white border border-[#1b261b]/10 rounded-2xl p-6 md:p-8 shadow-[0_12px_40px_rgba(27,38,27,0.04)] lg:sticky lg:top-28">
       <h2 className="text-lg font-bold uppercase tracking-wide border-b border-[#1b261b]/10 pb-4 mb-6">Order Summary</h2>
@@ -49,12 +51,79 @@ export default function CheckoutSummary({ cart, subtotal, discount, coupon, ship
           <span className="font-mono">{formatINR(estimatedTax)}</span>
         </div>
       </div>
-      <p className="text-[11px] font-mono text-[#4a7333] italic mt-4 flex items-center gap-1.5">
-        <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-        </svg>
-        No payment is taken on this page.
-      </p>
+      {paymentsAvailable !== false && (
+        <div className="mt-5 rounded-xl border border-[#1b261b]/10 bg-[#f9faf7] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#4a584a]">
+              <svg className="w-3 h-3 flex-shrink-0 text-[#4a7333]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+              </svg>
+              Secured by
+            </span>
+            <RazorpayWordmark />
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <UpiChip />
+            <GPayChip />
+            <PhonePeChip />
+            <PaytmChip />
+          </div>
+          <p className="mt-2.5 text-[10px] leading-relaxed text-[#4a584a]">
+            UPI, cards, net banking and wallets. You&rsquo;ll pay in the secure Razorpay window after placing the order.
+          </p>
+        </div>
+      )}
     </div>
+  )
+}
+
+/**
+ * Payment marks. Razorpay and UPI use the official artwork (Razorpay's own logo
+ * asset and NPCI's UPI logo, cropped to the letters + fast-forward arrows the
+ * brand guidelines allow for space-constrained placements).
+ */
+
+function RazorpayWordmark() {
+  return <img src="/razorpay-logo.svg" alt="Razorpay" width={75} height={16} className="h-4 w-auto" />
+}
+
+const chipClass = 'inline-flex items-center gap-1 rounded-md border border-[#1b261b]/10 bg-white px-1.5 py-1 leading-none'
+
+function UpiChip() {
+  return (
+    <span className={chipClass}>
+      <img src="/upi-logo.svg" alt="UPI" width={44} height={12} className="h-3 w-auto" />
+    </span>
+  )
+}
+
+function GPayChip() {
+  return (
+    <span className={chipClass} aria-label="Google Pay">
+      <img src="/google-g.svg" alt="" width={11} height={11} className="w-[11px] h-[11px]" />
+      <span className="text-[10px] font-semibold tracking-tight text-[#5f6368]">Pay</span>
+    </span>
+  )
+}
+
+function PhonePeChip() {
+  return (
+    <span className={chipClass} aria-label="PhonePe">
+      <span aria-hidden="true" className="flex h-[14px] w-[14px] items-center justify-center rounded-full bg-[#5f259f] text-[8px] font-bold leading-none text-white">
+        पे
+      </span>
+      <span className="text-[10px] font-semibold tracking-tight text-[#5f259f]">PhonePe</span>
+    </span>
+  )
+}
+
+function PaytmChip() {
+  return (
+    <span className={chipClass} aria-label="Paytm">
+      <span className="text-[10px] font-bold tracking-tight">
+        <span className="text-[#002970]">Pay</span>
+        <span className="text-[#00baf2]">tm</span>
+      </span>
+    </span>
   )
 }
