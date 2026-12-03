@@ -67,7 +67,7 @@ export default function OrderDetailModal({
     const safe = escapeHtml
     const s = detail.shipping
     // eslint-disable-next-line no-useless-escape -- preserves a literal closing script tag in generated print HTML.
-    writePrintDocument(popup, `<!doctype html><title>Packing slip ${safe(detail.number)}</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#182518}h1{font-size:24px}table{border-collapse:collapse;width:100%;margin-top:20px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.muted{color:#526052;font-size:12px}</style><h1>Elegant Sip · Packing Slip</h1><p><b>${safe(detail.number)}</b><br><span class="muted">Placed ${safe(formatDateTime(detail.placedAt))}</span></p><h2>Deliver to</h2><p>${safe(s.name)}<br>${safe(s.line1)}<br>${safe(s.city)}, ${safe(s.state ?? '')} ${safe(s.postalCode)}<br>${safe(s.country)}${detail.phone ? `<br>${safe(detail.phone)}` : ''}</p><h2>Items</h2><table><thead><tr><th>Tea</th><th>Pack</th><th>Qty</th></tr></thead><tbody>${detail.items.map((item) => `<tr><td>${safe(item.productName)}</td><td>${safe(item.variantSize)}</td><td>${item.quantity}</td></tr>`).join('')}</tbody></table>${detail.notes ? `<p><b>Customer note:</b> ${safe(detail.notes)}</p>` : ''}<script>window.onload=()=>window.print()<\/script>`)
+    writePrintDocument(popup, `<!doctype html><title>Packing slip ${safe(detail.number)}</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#182518}h1{font-size:24px}table{border-collapse:collapse;width:100%;margin-top:20px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.muted{color:#526052;font-size:12px}</style><h1>Elegant Sip, Packing Slip</h1><p><b>${safe(detail.number)}</b><br><span class="muted">Placed ${safe(formatDateTime(detail.placedAt))}</span></p><h2>Deliver to</h2><p>${safe(s.name)}<br>${safe(s.line1)}<br>${safe(s.city)}, ${safe(s.state ?? '')} ${safe(s.postalCode)}<br>${safe(s.country)}${detail.phone ? `<br>${safe(detail.phone)}` : ''}</p><h2>Items</h2><table><thead><tr><th>Tea</th><th>Pack</th><th>Qty</th></tr></thead><tbody>${detail.items.map((item) => `<tr><td>${safe(item.productName)}</td><td>${safe(item.variantSize)}</td><td>${item.quantity}</td></tr>`).join('')}</tbody></table>${detail.notes ? `<p><b>Customer note:</b> ${safe(detail.notes)}</p>` : ''}<script>window.onload=()=>window.print()<\/script>`)
   }
 
   const printInvoice = async () => {
@@ -141,7 +141,7 @@ export default function OrderDetailModal({
 
           {request && (
             <div className={`mb-4 rounded-2xl p-4 text-sm ring-1 ${request.status === 'requested' ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-[#f4f6f1] text-[#1b261b] ring-[#1b261b]/10'}`}>
-              <b className="capitalize">{request.type} request · {request.status}</b> <span className="text-xs opacity-75">({formatDateTime(request.requestedAt)})</span>
+              <b className="capitalize">{request.type} request, {request.status}</b> <span className="text-xs opacity-75">({formatDateTime(request.requestedAt)})</span>
               <p className="mt-1">“{request.reason}”</p>
               {request.staffNote && <p className="mt-1 text-xs">Our note: {request.staffNote}</p>}
               {request.status === 'requested' && <p className="mt-1 text-xs">Decide it in the Returns tab.</p>}

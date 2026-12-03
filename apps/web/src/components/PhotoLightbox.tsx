@@ -73,7 +73,7 @@ export default function PhotoLightbox({
         {(caption || many) && (
           <p className="mt-4 text-xs font-mono uppercase tracking-wider text-white/70" aria-live="polite">
             {caption}
-            {caption && many && ' · '}
+            {caption && many && ', '}
             {many && `${index + 1} of ${photos.length}`}
           </p>
         )}

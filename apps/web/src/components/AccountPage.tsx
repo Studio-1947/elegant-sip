@@ -106,7 +106,6 @@ export default function AccountPage() {
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
-            <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">My Account</span>
             {/* WhatsApp sign-ups get a stand-in name until they add their own; never greet them with it. */}
             <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-tight">
               {user.nameIsPlaceholder ? 'Hello there' : `Hello, ${user.name.split(' ')[0]}`}
@@ -188,9 +187,7 @@ export default function AccountPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[#4a584a] mt-1">
-                    {formatDate(order.placedAt)}
-                    {' · '}
-                    {order.items.reduce((acc, i) => acc + i.quantity, 0)} items
+                    {formatDate(order.placedAt)}, {order.items.reduce((acc, i) => acc + i.quantity, 0)} items
                   </p>
                   {shipmentSummary(order) && (
                     <p className={`mt-1.5 text-[11px] font-semibold ${order.shipment && isShipmentProblem(order.shipment.status) ? 'text-amber-800' : 'text-[#4a7333]'}`}>

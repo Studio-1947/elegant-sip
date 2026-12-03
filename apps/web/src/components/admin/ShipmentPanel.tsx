@@ -155,7 +155,7 @@ export default function ShipmentPanel({
         <ol className="mt-4 max-h-48 space-y-2 overflow-y-auto border-l border-[#1b261b]/10 pl-4">
           {[...shipment.events].reverse().map((event) => (
             <li key={`${event.at}-${event.status}`} className="text-xs">
-              <p className="font-bold">{event.status}{event.location ? ` · ${event.location}` : ''}</p>
+              <p className="font-bold">{event.status}{event.location ? `, ${event.location}` : ''}</p>
               <p className="text-[#4a584a]">{formatWhen(event.at)}{event.detail && event.detail !== event.status ? `: ${event.detail}` : ''}</p>
             </li>
           ))}
@@ -178,7 +178,7 @@ export default function ShipmentPanel({
             <p className="text-xs text-rose-700">No courier services this pincode.</p>
           ) : (
             <fieldset>
-              <legend className="text-[10px] font-mono uppercase tracking-wider text-[#4a584a]">Choose courier · parcel {weight} g</legend>
+              <legend className="text-[10px] font-mono uppercase tracking-wider text-[#4a584a]">Choose courier, parcel {weight} g</legend>
               <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto">
                 {couriers.map((courier) => (
                   <label key={courier.courierId} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-[#1b261b]/10 bg-white px-3 py-2 text-xs">
@@ -188,7 +188,7 @@ export default function ShipmentPanel({
                     </span>
                     <span className="text-right text-[#4a584a]">
                       <b className="text-[#1b261b]">{formatINR(courier.rate)}</b>
-                      {courier.estimatedDays !== null && ` · ${courier.estimatedDays}d`}
+                      {courier.estimatedDays !== null && `, ${courier.estimatedDays}d`}
                     </span>
                   </label>
                 ))}

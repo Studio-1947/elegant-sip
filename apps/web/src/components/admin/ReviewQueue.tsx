@@ -102,7 +102,7 @@ export default function ReviewQueue() {
                     <span className={`text-[10px] font-mono uppercase tracking-wider ${review.publishedAt ? 'text-[#315b26]' : 'text-amber-700'}`}>{review.publishedAt ? `Published ${formatShortDate(review.publishedAt)}` : 'Hidden'}</span>
                   </div>
                   <p className="mt-2 max-w-2xl whitespace-pre-line wrap-break-word text-sm text-[#4a584a]">{review.body}</p>
-                  <p className="mt-1 text-[10px] font-mono text-[#4a584a]">{review.authorName} · written {formatShortDate(review.createdAt)}</p>
+                  <p className="mt-1 text-[10px] font-mono text-[#4a584a]">{review.authorName}, written {formatShortDate(review.createdAt)}</p>
                 </div>
                 <div className="flex shrink-0 gap-2">
                   {review.publishedAt

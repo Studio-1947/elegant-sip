@@ -53,7 +53,7 @@ export default function ReturnsPanel({
       setDeciding(null)
       toast({
         tone: 'ok',
-        title: `${item.number} · ${status}`,
+        title: `${item.number}, ${status}`,
         text: `${result.restocked ? 'Stock put back. ' : ''}${result.notified ? `${item.email} was emailed.` : 'The customer email is queued for a retry.'}`,
       })
       if (result.refundDue) toast({ tone: 'info', title: 'Refund due', text: `Open ${item.number} and refund the payment.` })
@@ -103,7 +103,7 @@ export default function ReturnsPanel({
                   <span className="text-[11px] text-[#4a584a]">order {item.orderStatus.replaceAll('_', ' ')}</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[#4a584a]">
-                  <b className="font-semibold text-[#1b261b]">{item.customerName}</b> · {item.email} · {formatINR(item.total)} · requested {formatShortDate(item.requestedAt)}
+                  <b className="font-semibold text-[#1b261b]">{item.customerName}</b>, {item.email}, {formatINR(item.total)}, requested {formatShortDate(item.requestedAt)}
                 </p>
                 <p className="mt-2 max-w-2xl text-sm text-[#1b261b]">“{item.reason}”</p>
                 {item.staffNote && <p className="mt-1 text-xs text-[#4a584a]">Our note: {item.staffNote}</p>}
@@ -126,7 +126,7 @@ export default function ReturnsPanel({
                 )}
                 {(item.status === 'received' || (item.status === 'approved' && item.type === 'cancellation')) && (
                   <button onClick={() => onOpen(item.number)} className={quietButton}>
-                    Refund in order →
+                    Refund in order
                   </button>
                 )}
               </div>
@@ -139,7 +139,7 @@ export default function ReturnsPanel({
         open={deciding !== null}
         onClose={() => setDeciding(null)}
         size="sm"
-        eyebrow={deciding ? `${deciding.item.type} · ${deciding.item.number}` : ''}
+        eyebrow={deciding ? `${deciding.item.type}, ${deciding.item.number}` : ''}
         title={deciding?.status === 'rejected' ? 'Reject this request?' : deciding?.status === 'received' ? 'Return received?' : 'Approve this request?'}
         footer={
           <>

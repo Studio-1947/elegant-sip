@@ -66,7 +66,6 @@ export default function ProductReviews({ productSlug, reviews, rating, onAdded }
     <div className="mb-24">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">Customer Reviews</span>
           <h2 className="text-2xl md:text-3xl font-bold uppercase tracking-tight">
             {rating.count > 0 ? `${rating.average} / 5 from ${rating.count} reviews` : 'What Tea Lovers Say'}
           </h2>

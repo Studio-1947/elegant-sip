@@ -29,7 +29,6 @@ export default function FaqPage() {
   return (
     <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans pt-32 pb-24 px-6 md:px-12 lg:px-24">
       <div className="max-w-3xl mx-auto">
-        <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-4">Support</span>
         <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-tight mb-6">Frequently Asked Questions</h1>
         <p className="text-sm text-[#4a584a] leading-relaxed mb-16">
           Everything about ordering, freshness, returns, and brewing. Can't find what you need?

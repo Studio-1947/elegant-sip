@@ -23,6 +23,17 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
+/** A titled group, so a long form reads as a few short ones. */
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-[#1b261b]/[0.08] bg-white/70 p-4">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-[#1b261b]">{title}</h3>
+      {hint && <p className="mt-1 text-[11px] text-[#4a584a]">{hint}</p>}
+      <div className="mt-3 space-y-3">{children}</div>
+    </section>
+  )
+}
+
 /** Optional block (brewing, origin, flavour): a checkbox decides whether the product shows it at all. */
 function Optional({ title, on, setOn, children }: { title: string; on: boolean; setOn: (v: boolean) => void; children: ReactNode }) {
   return (
@@ -117,6 +128,7 @@ export default function ProductDetailsForm({ product, onSaved, notify }: { produ
       }}
       className="space-y-4"
     >
+      <Section title="Basics" hint="How the tea is named, priced in the shop and listed.">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Tea name" hint="e.g. Morning Dew.">{text(name, setName, 120)}</Field>
         <Field label="Category" hint="Optional, e.g. First Flush. Shown above the name on product cards.">{text(variety, setVariety, 60)}</Field>
@@ -148,12 +160,18 @@ export default function ProductDetailsForm({ product, onSaved, notify }: { produ
           <input value={position} onChange={(e) => setPosition(e.target.value)} inputMode="numeric" placeholder="Unchanged" className={inputClass} />
         </Field>
       </div>
-      <Field label={`Short description (${description.trim().length}/600)`} hint="On cards and at the top of the product page.">
+      </Section>
+
+      <Section title="Descriptions" hint="The short one shows on cards and at the top of the product page; the full one is the “About this tea” section.">
+      <Field label={`Short description (${description.trim().length}/600)`} hint="One or two sentences. On cards and at the top of the product page.">
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={inputClass} />
       </Field>
-      <Field label={`Full description (${longDescription.trim().length}/4000)`} hint="The “About this tea” section. Leave a blank line between paragraphs.">
+      <Field label={`Full description (${longDescription.trim().length}/4000)`} hint="Leave a blank line between paragraphs.">
         <textarea value={longDescription} onChange={(e) => setLongDescription(e.target.value)} rows={8} className={inputClass} />
       </Field>
+      </Section>
+
+      <Section title="Optional sections" hint="Leave these off unless the tea really has them; each ticked one appears as its own card on the product page.">
 
       <Optional title="Brewing guide" on={brewingOn} setOn={setBrewingOn}>
         <div className="grid gap-3 sm:grid-cols-4">
@@ -190,6 +208,7 @@ export default function ProductDetailsForm({ product, onSaved, notify }: { produ
           ))}
         </div>
       </Optional>
+      </Section>
 
       {/* Stays in view at the bottom of the editor while scrolling a long form. */}
       <div className="sticky -bottom-5 -mx-6 flex items-center justify-between gap-3 border-t border-[#1b261b]/[0.07] bg-[#fbfcf9]/95 px-6 py-3 backdrop-blur sm:-mx-7 sm:px-7">

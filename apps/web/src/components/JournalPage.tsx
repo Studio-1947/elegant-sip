@@ -5,7 +5,6 @@ import { absoluteUrl } from '../lib/site'
 import { formatDate } from '../lib/dates'
 import { buildSrcSet } from '../lib/responsiveImages'
 import { ROUTE_META, articleRouteMeta } from '../lib/seoRoutes'
-import BlurText from './BlurText'
 
 export function JournalArticlePage({ id }: { id?: string }) {
   const article = getArticle(id)
@@ -59,7 +58,7 @@ export function JournalArticlePage({ id }: { id?: string }) {
       <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans pt-40 pb-24 px-6 text-center">
         <h1 className="text-3xl font-bold mb-4">Article not found</h1>
         <Link to="/journal" className="inline-flex items-center min-h-[44px] text-xs font-mono tracking-widest uppercase text-[#4a7333] hover:text-[#1b261b] transition-colors">
-          ← Back to the Journal
+Back to the Journal
         </Link>
       </div>
     )
@@ -71,24 +70,16 @@ export function JournalArticlePage({ id }: { id?: string }) {
     <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans pt-32 pb-24 px-6 md:px-12 lg:px-24">
       <div className="max-w-3xl mx-auto">
         <Link to="/journal" className="inline-flex items-center min-h-[44px] text-xs font-mono tracking-widest uppercase text-[#4a584a] hover:text-[#4a7333] transition-colors mb-6">
-          ← Back to the Journal
+Back to the Journal
         </Link>
 
-        <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-4">{article.category}</span>
+        <p className="text-xs font-mono tracking-widest uppercase text-[#4a7333] mb-4">{article.category}</p>
         <h1 className="text-3xl md:text-5xl font-bold uppercase tracking-tight leading-[1.1] mb-6">{article.title}</h1>
         {/* Each item carries its own leading dot, so a wrapped line never starts with a stray separator */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-mono text-[#4a584a] uppercase tracking-wider mb-10">
           <span>{article.author}</span>
-          <span className="inline-flex items-center gap-4">
-            <span className="w-1 h-1 rounded-full bg-[#8bb56e]" aria-hidden="true" />
-            {formatDate(article.publishedAt)}
-          </span>
-          {article.body.length > 0 && (
-            <span className="inline-flex items-center gap-4">
-              <span className="w-1 h-1 rounded-full bg-[#8bb56e]" aria-hidden="true" />
-              {article.readTime}
-            </span>
-          )}
+          <span>{formatDate(article.publishedAt)}</span>
+          {article.body.length > 0 && <span>{article.readTime}</span>}
         </div>
 
         <img src={article.imageSrc} srcSet={buildSrcSet(article.imageSrc)} sizes="(max-width: 768px) 100vw, 50vw" alt={article.imageAlt} width={1600} height={900} fetchPriority="high" className="w-full h-auto object-cover rounded-2xl border border-[#1b261b]/10 mb-10" />
@@ -168,10 +159,8 @@ export default function JournalPage() {
   return (
     <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans pt-32 pb-24 px-6 md:px-12 lg:px-24">
       <div className="max-w-5xl mx-auto">
-        <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-4">The Journal</span>
         <h1 className="text-4xl md:text-6xl font-bold uppercase tracking-tight leading-[1.05] mb-6">
-          <BlurText as="span" inline text="Notes from " delay={120} />
-          <BlurText as="span" inline text="the Garden" delay={120} className="text-[#4a7333]" />
+          Notes from the garden
         </h1>
         <p className="text-[#4a584a] text-sm md:text-base max-w-2xl leading-relaxed mb-10">
           Craft, sourcing, and the ritual of brewing, written by the people who buy, taste, and pack every lot.
@@ -203,14 +192,12 @@ export default function JournalPage() {
               <div className="p-6 flex flex-col flex-grow">
                 <div className="flex items-center gap-3 text-[11px] font-mono text-[#4a584a] uppercase tracking-wider mb-3">
                   <span className="text-[#4a7333]">{article.category}</span>
-                  <span className="w-1 h-1 rounded-full bg-[#8bb56e]/40" />
                   <span>{article.readTime}</span>
                 </div>
                 <h2 className="font-bold text-lg tracking-tight leading-snug mb-3 group-hover:text-[#4a7333] transition-colors">{article.title}</h2>
                 <p className="text-xs text-[#4a584a] leading-relaxed flex-grow">{article.excerpt}</p>
                 <span className="mt-5 inline-flex items-center gap-2 self-start text-xs font-bold tracking-widest uppercase text-[#4a7333] border-b-2 border-[#8bb56e]/50 pb-1 transition-colors group-hover:text-[#1b261b] group-hover:border-[#4a7333]">
                   Read more
-                  <span aria-hidden="true" className="text-base leading-none transition-transform duration-300 group-hover:translate-x-1">→</span>
                 </span>
               </div>
             </Link>

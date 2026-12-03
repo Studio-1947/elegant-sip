@@ -134,7 +134,7 @@ export default function OrdersPanel({
       setShipping(null)
       setCancelling(null)
       const mailed = status === 'delivered' ? 'Delivery' : status === 'cancelled' ? 'Cancellation' : 'Shipment'
-      toast({ tone: 'ok', title: `${order.number} · ${status}`, text: result.notified ? `${mailed} email sent to ${order.email}.` : 'Order updated.' })
+      toast({ tone: 'ok', title: `${order.number}, ${status}`, text: result.notified ? `${mailed} email sent to ${order.email}.` : 'Order updated.' })
       if (result.refundDue) {
         toast({ tone: 'info', title: 'Refund still due', text: `${order.number} is cancelled but its payment has not been refunded. Open it to refund.` })
       }
@@ -233,12 +233,12 @@ export default function OrdersPanel({
                   {order.hasRequest && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-800">Request open</span>}
                 </div>
                 <p className="mt-1.5 text-xs text-[#4a584a]">
-                  <b className="font-semibold text-[#1b261b]">{order.customerName}</b> · {order.email} · {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · {order.shippingCity} · {formatShortDate(order.placedAt)}
+                  <b className="font-semibold text-[#1b261b]">{order.customerName}</b>, {order.email}, {order.itemCount} item{order.itemCount === 1 ? '' : 's'}, {order.shippingCity}, {formatShortDate(order.placedAt)}
                 </p>
                 {order.trackingNumber && (
                   <p className="mt-1 text-xs font-mono text-[#4a7333]">
                     🚚 {order.trackingNumber}
-                    {order.shipmentStatus && order.shipmentStatus !== 'cancelled' ? ` · ${order.shipmentStatus.replaceAll('_', ' ')}` : ''}
+                    {order.shipmentStatus && order.shipmentStatus !== 'cancelled' ? `, ${order.shipmentStatus.replaceAll('_', ' ')}` : ''}
                   </p>
                 )}
               </div>
@@ -357,7 +357,7 @@ export default function OrdersPanel({
           className="space-y-4"
         >
           <p className="text-sm text-[#4a584a]">
-            {cancelling?.email} · {cancelling ? formatINR(cancelling.total) : ''}. The stock goes back on sale. Cancelling does not refund: if it was paid, refund it from the order afterwards.
+            {cancelling?.email}, {cancelling ? formatINR(cancelling.total) : ''}. The stock goes back on sale. Cancelling does not refund: if it was paid, refund it from the order afterwards.
           </p>
           {cancelling?.status !== 'pending_payment' && (
             <>

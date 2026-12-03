@@ -6,7 +6,7 @@ import FaqItem from './FaqItem'
 
 /** The questions shoppers ask most before buying a tea, from the shop's own FAQ, in this order. */
 const PRODUCT_QUESTIONS = [
-  'How fast is shipping, and is it really free?',
+  'How fast is shipping, and is shipping free?',
   'How fresh is the tea when it arrives?',
   "What's the best way to brew Darjeeling first flush?",
   'How many steeps can I get from one serving of leaves?',

@@ -56,14 +56,11 @@ export default function CartPage() {
       {/* Back button & Header */}
       <div className="max-w-6xl mx-auto mb-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <Link to="/shop" className="group inline-flex items-center gap-2 min-h-[44px] text-xs font-mono tracking-widest uppercase text-[#4a584a] hover:text-[#4a7333] transition-colors mb-2">
-            <span className="transition-transform duration-300 group-hover:-translate-x-1">←</span> Continue shopping
+          <Link to="/shop" className="inline-flex items-center min-h-[44px] text-xs font-mono tracking-widest uppercase text-[#4a584a] hover:text-[#4a7333] transition-colors mb-2">
+            Continue shopping
           </Link>
           <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-tight">Your Cart</h1>
         </div>
-        <p className="text-xs font-mono text-[#4a7333] uppercase tracking-[0.2em] border border-[#8bb56e]/20 rounded-full px-4 py-2 bg-[#8bb56e]/5 self-start md:self-auto">
-          Secure Checkout
-        </p>
       </div>
 
       {cart.length === 0 ? (
@@ -107,7 +104,7 @@ export default function CartPage() {
                     <Link to={`/product/${item.productSlug}`} className="inline-block py-2.5 -my-2.5 hover:text-[#4a7333] transition-colors">
                       <h3 className="text-base md:text-lg font-bold">{item.name}</h3>
                     </Link>
-                    <p className="text-xs text-[#4a584a] mt-1">{item.size} · {formatINR(item.price)} each</p>
+                    <p className="text-xs text-[#4a584a] mt-1">{item.size}, {formatINR(item.price)} each</p>
                     <button
                       onClick={() => handleRemove(item.productSlug, item.size)}
                       className="text-xs font-mono tracking-wider text-[#4a584a] underline underline-offset-2 hover:text-red-700 transition-colors mt-1 -ml-2 px-2 min-h-[44px] inline-flex items-center cursor-pointer"

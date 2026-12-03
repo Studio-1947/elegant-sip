@@ -112,7 +112,7 @@ export default function InventoryPanel() {
           <Switch checked={hideRetired} onChange={setHideRetired} label="Hide retired teas" /> Hide retired
         </label>
         <span className="ml-auto text-xs text-[#4a584a]">
-          {shown.length} packs · <b className="text-[#1b261b]">{totals.packs}</b> in stock{totals.held > 0 ? ` · ${totals.held} held` : ''}
+          {shown.length} packs, <b className="text-[#1b261b]">{totals.packs}</b> in stock{totals.held > 0 ? `, ${totals.held} held` : ''}
         </span>
       </div>
 
@@ -123,14 +123,14 @@ export default function InventoryPanel() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[#1b261b]/[0.08] bg-white">
           <div className="hidden grid-cols-[minmax(0,2fr)_6rem_5rem_5rem_5rem_7rem_15rem] gap-3 border-b border-[#1b261b]/[0.07] bg-[#f9faf7] px-4 py-2.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[#4a584a] md:grid">
-            <span>Tea · pack</span><span className="text-right">Price</span><span className="text-right">Stock</span><span className="text-right">Held</span><span className="text-right">Weight</span><span /><span className="text-right">Actions</span>
+            <span>Tea, pack</span><span className="text-right">Price</span><span className="text-right">Stock</span><span className="text-right">Held</span><span className="text-right">Weight</span><span /><span className="text-right">Actions</span>
           </div>
           <ul className="divide-y divide-[#1b261b]/[0.07]">
             {shown.map((r, i) => (
               <li key={keyOf(r)} style={{ '--i': Math.min(i, 12) } as CSSProperties} className={`adm-rise px-4 py-3 ${r.retired ? 'opacity-60' : ''}`}>
                 <div className="grid grid-cols-2 items-center gap-3 md:grid-cols-[minmax(0,2fr)_6rem_5rem_5rem_5rem_7rem_15rem]">
                   <div className="col-span-2 min-w-0 md:col-span-1">
-                    <p className="truncate text-sm font-bold text-[#1b261b]">{r.productName} <span className="font-normal text-[#4a584a]">· {r.size}</span></p>
+                    <p className="truncate text-sm font-bold text-[#1b261b]">{r.productName} <span className="font-normal text-[#4a584a]">, {r.size}</span></p>
                     <p className="font-mono text-[10px] text-[#4a584a]">{r.sku}</p>
                   </div>
                   <span className="text-sm md:text-right"><span className="text-[10px] text-[#4a584a] md:hidden">Price </span>{formatINR(r.price)}</span>
@@ -165,7 +165,7 @@ export default function InventoryPanel() {
         </div>
       )}
 
-      <Modal open={adjusting !== null} onClose={() => setAdjusting(null)} size="md" eyebrow="Adjust stock" title={adjusting ? `${adjusting.productName} · ${adjusting.size}` : ''}>
+      <Modal open={adjusting !== null} onClose={() => setAdjusting(null)} size="md" eyebrow="Adjust stock" title={adjusting ? `${adjusting.productName}, ${adjusting.size}` : ''}>
         {adjusting && <AdjustStock key={keyOf(adjusting)} row={adjusting} onCancel={() => setAdjusting(null)} onDone={() => { setAdjusting(null); reload() }} />}
       </Modal>
 
@@ -174,7 +174,7 @@ export default function InventoryPanel() {
         onClose={() => setHistory(null)}
         size="lg"
         eyebrow="Stock history"
-        title={history?.row ? `${history.row.productName} · ${history.row.size}` : 'Every tea'}
+        title={history?.row ? `${history.row.productName}, ${history.row.size}` : 'Every tea'}
       >
         {history && <StockHistory key={history.row ? keyOf(history.row) : 'all'} row={history.row} />}
       </Modal>
