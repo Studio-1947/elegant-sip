@@ -162,7 +162,7 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
                     </span>
                     <span className="mt-1 block truncate text-xs text-[#4a584a]">
                       {c.email}
-                      {c.phone ? ` · ${c.phone}` : ''}
+                      {c.phone ? `, ${c.phone}` : ''}
                     </span>
                   </span>
                   <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#4a584a] sm:justify-end sm:text-right">
@@ -228,7 +228,7 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
                 <span className="block text-xs text-[#4a584a]">Joined {formatDateTime(shown.createdAt)}</span>
               </p>
               <p>
-                <b>{shown.orderCount}</b> paid order{shown.orderCount === 1 ? '' : 's'} · <b>{formatINR(shown.totalSpent)}</b>
+                <b>{shown.orderCount}</b> paid order{shown.orderCount === 1 ? '' : 's'}, <b>{formatINR(shown.totalSpent)}</b>
               </p>
               {shown.role === 'admin' && <p className="text-xs text-[#4a584a]">Two-step sign-in: {shown.mfaEnabled ? 'on' : 'off (ask them to turn it on)'}</p>}
             </section>
@@ -251,7 +251,7 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
                         {o.number}
                       </button>
                       <span className="text-xs text-[#4a584a]">
-                        {o.status.replaceAll('_', ' ')} · {formatShortDate(o.placedAt)} · <b className="text-[#1b261b]">{formatINR(o.total)}</b>
+                        {o.status.replaceAll('_', ' ')}, {formatShortDate(o.placedAt)}, <b className="text-[#1b261b]">{formatINR(o.total)}</b>
                       </span>
                     </li>
                   ))}

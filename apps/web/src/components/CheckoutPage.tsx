@@ -396,7 +396,7 @@ export default function CheckoutPage() {
     return (
       <div className="min-h-screen bg-[#f9faf7] px-6 pb-24 pt-32 text-[#1b261b] font-sans md:px-12 lg:px-24">
         <div className="mx-auto max-w-xl rounded-2xl border border-[#1b261b]/10 bg-white p-8 shadow-[0_12px_40px_rgba(27,38,27,0.04)] md:p-10">
-          <Link to="/cart" className="inline-flex items-center gap-3 rounded-lg border border-[#1b261b]/20 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-[#1b261b] transition-colors hover:border-[#4a7333] hover:bg-[#8bb56e]/10"><span aria-hidden="true" className="text-xl leading-none">←</span> Back to cart</Link>
+          <Link to="/cart" className="inline-flex items-center gap-3 rounded-lg border border-[#1b261b]/20 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-[#1b261b] transition-colors hover:border-[#4a7333] hover:bg-[#8bb56e]/10">Back to cart</Link>
           <h1 className="mt-8 text-4xl font-bold uppercase tracking-tight">{storeSettings.guestCheckout ? 'Checkout' : 'Sign in to checkout'}</h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-[#4a584a]">Sign in or create an account to use your delivery and billing address book securely.</p>
           <button onClick={openLogin} className="mt-7 w-full rounded-lg bg-[#1b261b] px-5 py-3.5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#4a7333] active:translate-y-px">Sign in or create account</button>
@@ -425,7 +425,7 @@ export default function CheckoutPage() {
     <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans pt-32 pb-24 px-6 md:px-12 lg:px-24">
       <div className="max-w-6xl mx-auto">
         {orderError && (
-          <div role="alert" className="mb-8 border-l-4 border-red-700 bg-red-50 rounded-r-lg px-5 py-4">
+          <div role="alert" className="mb-8 bg-red-50 rounded-lg px-5 py-4">
             <p className="text-xs font-mono font-bold tracking-widest uppercase text-red-800 mb-1">
               Order not placed
             </p>
@@ -433,7 +433,7 @@ export default function CheckoutPage() {
           </div>
         )}
         {paymentsAvailable === false && (
-          <div role="status" className="mb-8 border-l-4 border-amber-600 bg-amber-50 rounded-r-lg px-5 py-4">
+          <div role="status" className="mb-8 bg-amber-50 rounded-lg px-5 py-4">
             <p className="text-xs font-mono font-bold tracking-widest uppercase text-amber-900 mb-1">Online checkout is coming soon</p>
             <p className="text-sm text-[#45523f]">You can explore the full collection, but we are not accepting online orders yet.</p>
           </div>
@@ -441,7 +441,7 @@ export default function CheckoutPage() {
         <div className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <Link to="/cart" className="inline-flex items-center gap-3 rounded-lg bg-[#1b261b] px-4 py-3 text-xs font-bold tracking-widest uppercase text-white shadow-[0_8px_18px_rgba(27,38,27,0.14)] transition-all hover:-translate-y-0.5 hover:bg-[#4a7333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a7333] active:translate-y-px">
-              <span aria-hidden="true" className="text-2xl leading-none">←</span> Back to Cart
+              Back to cart
             </Link>
             <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-tight mt-3">Checkout</h1>
           </div>
@@ -516,7 +516,7 @@ export default function CheckoutPage() {
                       <img src={item.imageSrc} alt={item.name} loading="lazy" width={56} height={64} className="w-14 h-16 object-cover rounded-lg" />
                       <div className="flex-grow">
                         <p className="text-sm font-bold">{item.name}</p>
-                        <p className="text-[11px] text-[#4a584a]">{item.size} · Qty {item.quantity}</p>
+                        <p className="text-[11px] text-[#4a584a]">{item.size}, qty {item.quantity}</p>
                       </div>
                       <span className="text-sm font-bold">{formatINR(item.price * item.quantity)}</span>
                     </div>
@@ -526,7 +526,7 @@ export default function CheckoutPage() {
                   <p><span className="font-bold text-[#1b261b]">Ship to:</span> {form.firstName} {form.lastName}, {form.address}, {form.city}{form.state ? `, ${form.state}` : ''} {form.zip}, {form.country}</p>
                   <p><span className="font-bold text-[#1b261b]">Bill to:</span> {sameAsShipping || asGuest ? 'Same as shipping address' : `${selectedBillingAddress?.name}, ${selectedBillingAddress?.line1}, ${selectedBillingAddress?.city} ${selectedBillingAddress?.postalCode}`}</p>
                   <p><span className="font-bold text-[#1b261b]">Shipping:</span> {SHIPPING_METHODS.find((m) => m.id === shippingMethod)?.label} ({SHIPPING_METHODS.find((m) => m.id === shippingMethod)?.detail})</p>
-                  <p><span className="font-bold text-[#1b261b]">Contact:</span> {form.email} · {form.phone}</p>
+                  <p><span className="font-bold text-[#1b261b]">Contact:</span> {form.email}, {form.phone}</p>
                 </div>
                 {/* Say how and when the buyer pays before they commit (UX audit: no payment method shown). */}
                 {paymentsAvailable !== false && (
@@ -566,7 +566,7 @@ export default function CheckoutPage() {
                   disabled={placing || paymentsAvailable === false}
                   className="flex-grow bg-[#8bb56e] hover:bg-[#9cc580] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold tracking-widest uppercase py-3.5 px-8 rounded-lg transition-colors cursor-pointer"
                 >
-                  {placing ? 'Placing Order…' : `Place Order & Pay • ${formatINR(finalTotal)}`}
+                  {placing ? 'Placing order…' : `Place order and pay ${formatINR(finalTotal)}`}
                 </button>
               )}
             </div>

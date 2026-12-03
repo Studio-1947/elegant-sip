@@ -20,7 +20,7 @@ export default function ShippingReturnsPage() {
           We are still confirming which countries we can serve reliably, so international shipping
           is not yet available at checkout. Message us on{' '}
           <a href="https://wa.me/917583995294" className="text-[#5f8f42] font-semibold hover:underline">WhatsApp</a>
-          {' '}with your address and we will quote the real cost before you commit to anything.
+          {' '}with your address and we will quote the cost before you commit to anything.
         </p>
         <p>
           Customs duties and import taxes are set by your country, not by us. They are payable by

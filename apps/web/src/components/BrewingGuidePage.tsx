@@ -90,9 +90,8 @@ export default function BrewingGuidePage() {
       <div className="max-w-5xl mx-auto">
         {/* Banner */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-5">Brewing Guide</span>
           <h1 className="text-4xl md:text-6xl font-bold uppercase tracking-tight leading-[1.05] mb-6">
-            From Leaf to <span className="text-[#4a7333]">Golden Cup</span>
+            From leaf to cup
           </h1>
           <p className="text-[#4a584a] text-sm md:text-base leading-relaxed">
             The same brewing card that ships with every pack: temperature, time, leaf amount, and
@@ -101,10 +100,9 @@ export default function BrewingGuidePage() {
         </div>
 
         {/* Golden rules */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
-          {GOLDEN_RULES.map((rule, i) => (
-            <div key={rule.title} className="bg-white border border-[#1b261b]/10 rounded-2xl p-6">
-              <span className="text-[#4a7333] font-mono text-xs block mb-3">0{i + 1}</span>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+          {GOLDEN_RULES.map((rule) => (
+            <div key={rule.title}>
               <h2 className="text-sm font-bold uppercase tracking-wide mb-2">{rule.title}</h2>
               <p className="text-xs text-[#4a584a] leading-relaxed">{rule.text}</p>
             </div>
@@ -121,13 +119,12 @@ export default function BrewingGuidePage() {
               <div className="p-6 md:p-8 flex-grow">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
                   <div>
-                    <span className="text-[#4a7333] text-[11px] font-mono tracking-[0.25em] uppercase block mb-1">{tea.category}</span>
                     <Link to={`/product/${tea.slug}`} className="inline-block py-2.5 -my-2.5 text-xl font-bold uppercase tracking-tight hover:text-[#4a7333] transition-colors">
                       {tea.name}
                     </Link>
                   </div>
                   <Link to={`/product/${tea.slug}`} className="inline-flex items-center min-h-[44px] text-[11px] font-mono tracking-widest uppercase text-[#4a7333] hover:text-[#1b261b] transition-colors">
-                    Shop this tea →
+Shop this tea
                   </Link>
                 </div>
 

@@ -135,7 +135,7 @@ export function MoneyCard({ detail }: { detail: AdminOrderDetail }) {
         {detail.items.map((item, index) => (
           <li key={`${item.sku}-${index}`} className="flex items-center justify-between gap-4 py-2.5">
             <span className="min-w-0">
-              {item.productName} <span className="text-[#4a584a]">· {item.variantSize}</span>
+              {item.productName} <span className="text-[#4a584a]">, {item.variantSize}</span>
               <span className="block font-mono text-[10px] text-[#4a584a]">{item.sku}</span>
             </span>
             <span className="flex flex-shrink-0 items-center gap-3 tabular-nums">
@@ -217,7 +217,7 @@ export function StaffNotes({ detail, onSaved }: { detail: AdminOrderDetail; onSa
     }
   }
   return (
-    <Card title="Staff notes · not shown to the customer" className="mt-4">
+    <Card title="Staff notes, not shown to the customer" className="mt-4">
       <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3} placeholder="e.g. Gift, leave the invoice out of the box" className={`${inputClass} mt-0 resize-y`} aria-label="Staff notes" />
       <div className="mt-2 flex justify-end">
         <button onClick={() => void save()} disabled={!dirty || busy} className={quietButton}>

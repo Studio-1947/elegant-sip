@@ -59,7 +59,7 @@ export function AdjustStock({ row, onDone, onCancel }: { row: InventoryRow; onDo
       })
       toast({
         tone: 'ok',
-        title: `${row.productName} · ${row.size}`,
+        title: `${row.productName}, ${row.size}`,
         text: result.delta === 0 ? `Already ${result.stock} in stock; nothing changed.` : `Stock is now ${result.stock} (${result.delta > 0 ? '+' : ''}${result.delta}).`,
       })
       onDone()
@@ -130,7 +130,7 @@ export function WeightEditor({ row, onDone, onCancel }: { row: InventoryRow; onD
     setError('')
     try {
       const result = await api.admin.updateVariantPrice(row.productSlug, row.size, { weightGrams: text ? Number(text) : null })
-      toast({ tone: 'ok', text: `${row.productName} · ${row.size}: ${result.weightGrams === null ? 'weight read from the size label again' : `${result.weightGrams} g per pack`}.` })
+      toast({ tone: 'ok', text: `${row.productName}, ${row.size}: ${result.weightGrams === null ? 'weight read from the size label again' : `${result.weightGrams} g per pack`}.` })
       onDone()
     } catch (cause) {
       setError(errorText(cause, 'The weight could not be saved.'))
@@ -186,7 +186,7 @@ export function StockHistory({ row }: { row: { productSlug: string; size: string
           <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
             <span className="min-w-0">
               <span className="font-semibold text-[#1b261b]">{REASON_LABEL[e.reason] ?? e.reason}</span>
-              {!row && <span className="text-[#4a584a]"> · {e.productName} {e.size}</span>}
+              {!row && <span className="text-[#4a584a]">, {e.productName} {e.size}</span>}
               {e.orderNumber && <span className="ml-1 font-mono text-xs text-[#4a7333]"> {e.orderNumber}</span>}
               {e.note && <span className="block text-xs text-[#4a584a]">{e.note}</span>}
             </span>

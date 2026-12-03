@@ -122,13 +122,6 @@ export default function TeaDiscoveryQuizModal({ isOpen, onClose }: TeaDiscoveryQ
                   }`}
                 >
                   <span className="font-semibold text-sm">{option}</span>
-                  <span
-                    className={`text-xs transition-all duration-300 ${
-                      selected === option ? 'text-white' : 'text-[#1b261b]/40 group-hover:text-[#4a7333] group-hover:translate-x-1'
-                    }`}
-                  >
-                    →
-                  </span>
                 </button>
               ))}
             </div>
@@ -156,15 +149,6 @@ export default function TeaDiscoveryQuizModal({ isOpen, onClose }: TeaDiscoveryQ
               </svg>
             </div>
             <p className="text-sm font-bold uppercase tracking-widest text-[#1b261b]">Steeping your match</p>
-            <div className="flex gap-1.5 mt-3" aria-hidden="true">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="w-1.5 h-1.5 rounded-full bg-[#8bb56e] animate-pulse"
-                  style={{ animationDelay: `${i * 0.25}s` }}
-                />
-              ))}
-            </div>
           </div>
         )}
 

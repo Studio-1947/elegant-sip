@@ -23,7 +23,7 @@ export default function LocalityPicker({ status, locations, selectedOffice, pick
     if (!selectedOffice) return null
     return (
       <p className="text-[11px] text-[#4a584a]">
-        Delivering to <span className="font-bold text-[#1b261b]">{selectedOffice}</span> ·{' '}
+        Delivering to <span className="font-bold text-[#1b261b]">{selectedOffice}</span>.{' '}
         <button
           type="button"
           onClick={onReopen}

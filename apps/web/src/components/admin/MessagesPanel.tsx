@@ -77,7 +77,7 @@ function ContactInbox() {
                         {m.hasAccount && <span className="rounded-full bg-[#8bb56e]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#315b26]">Has account</span>}
                       </span>
                       <span className="mt-1 block text-xs text-[#4a584a]">
-                        {m.name} · {m.email} · {formatDateTime(m.createdAt)}
+                        {m.name}, {m.email}, {formatDateTime(m.createdAt)}
                       </span>
                       {!expanded && <span className="mt-1 block truncate text-xs text-[#4a584a]/80">{m.message}</span>}
                     </button>
@@ -143,7 +143,7 @@ function Newsletter() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[#4a584a]">
-          <b className="text-[#1b261b]">{data.active}</b> subscribed · {data.total - data.active} unsubscribed · {data.total} total
+          <b className="text-[#1b261b]">{data.active}</b> subscribed, {data.total - data.active} unsubscribed, {data.total} total
         </p>
         <button
           disabled={active.length === 0}

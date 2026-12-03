@@ -159,9 +159,9 @@ export default function RefundPanel({ orderNumber, onChanged }: { orderNumber: s
                   {STATUS_TEXT[refund.status]}
                 </span>
               </div>
-              <p className="mt-0.5 text-[#4a584a]">{refund.reason}{refund.requestedBy ? ` · ${refund.requestedBy}` : ''}</p>
+              <p className="mt-0.5 text-[#4a584a]">{refund.reason}{refund.requestedBy ? `, ${refund.requestedBy}` : ''}</p>
               <p className="mt-0.5 text-[#4a584a]">
-                Requested {formatDateTime(refund.createdAt)}{refund.processedAt ? ` · refunded ${formatDateTime(refund.processedAt)}` : ''}
+                Requested {formatDateTime(refund.createdAt)}{refund.processedAt ? `, refunded ${formatDateTime(refund.processedAt)}` : ''}
               </p>
               {refund.failureReason && <p className="mt-0.5 text-rose-700">{refund.failureReason}</p>}
             </li>

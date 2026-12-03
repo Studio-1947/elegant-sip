@@ -234,7 +234,6 @@ export default function OrderPage({ id }: { id?: string }) {
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div>
-            <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">Order</span>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold uppercase tracking-tight [overflow-wrap:anywhere]">{order.number}</h1>
           </div>
           <p className="text-xs font-mono text-[#4a584a]">Placed {placedOn}</p>
@@ -252,7 +251,7 @@ export default function OrderPage({ id }: { id?: string }) {
               disabled={paying}
               className="shrink-0 rounded-lg bg-[#1b261b] px-5 py-2.5 text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#4a7333] disabled:opacity-60"
             >
-              {paying ? 'Opening…' : `Pay now · ${formatINR(order.total)}`}
+              {paying ? 'Opening…' : `Pay ${formatINR(order.total)} now`}
             </button>
           </div>
         )}
@@ -300,7 +299,7 @@ export default function OrderPage({ id }: { id?: string }) {
               <ol className="mt-5 space-y-3 border-l border-[#1b261b]/10 pl-4">
                 {[...order.shipment.events].reverse().map((event) => (
                   <li key={`${event.at}-${event.status}`} className="text-xs">
-                    <p className="font-bold text-[#1b261b]">{event.status}{event.location ? ` · ${event.location}` : ''}</p>
+                    <p className="font-bold text-[#1b261b]">{event.status}{event.location ? `, ${event.location}` : ''}</p>
                     <p className="mt-0.5 text-[#4a584a]">{formatDateTime(event.at)}</p>
                   </li>
                 ))}
@@ -325,7 +324,7 @@ export default function OrderPage({ id }: { id?: string }) {
                 </Link>
                 <div className="flex-grow">
                   <Link to={`/product/${item.productSlug}`} className="text-sm font-bold hover:text-[#4a7333] transition-colors">{item.productName}</Link>
-                  <p className="text-[11px] text-[#4a584a]">{item.variantSize} · Qty {item.quantity}</p>
+                  <p className="text-[11px] text-[#4a584a]">{item.variantSize}, qty {item.quantity}</p>
                 </div>
                 <span className="text-sm font-bold font-mono">{formatINR(item.lineTotal)}</span>
               </div>
@@ -378,7 +377,7 @@ export default function OrderPage({ id }: { id?: string }) {
             {order.tracking?.number && (
               <p>
                 <span className="font-bold text-[#1b261b]">Tracking:</span>{" "}
-                {order.tracking.carrier ? `${order.tracking.carrier} · ` : ""}
+                {order.tracking.carrier ? `${order.tracking.carrier} ` : ""}
                 <span className="font-mono">{order.tracking.number}</span>
               </p>
             )}
@@ -436,13 +435,13 @@ function ServiceRequestStatus({ request }: { request: NonNullable<OrderView['ret
   return (
     <section role="status" className={`mt-6 rounded-2xl p-6 ring-1 md:p-8 ${status.tone}`}>
       <h2 className="text-sm font-bold uppercase tracking-wide">
-        Your {request.type} request · {status.label}
+        Your {request.type} request, {status.label}
       </h2>
       <p className="mt-2 text-sm leading-relaxed">{status.text(request.type)}</p>
       {request.staffNote && <p className="mt-2 text-sm leading-relaxed"><b>From the team:</b> {request.staffNote}</p>}
       <p className="mt-3 text-xs opacity-75">
         Sent {formatShortDate(request.requestedAt)}
-        {request.decidedAt ? ` · decided ${formatShortDate(request.decidedAt)}` : ''}: “{request.reason}”
+        {request.decidedAt ? `, decided ${formatShortDate(request.decidedAt)}` : ''}: “{request.reason}”
       </p>
     </section>
   )

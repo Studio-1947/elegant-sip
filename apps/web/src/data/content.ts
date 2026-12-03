@@ -20,7 +20,7 @@ const guaranteeAnswer = (days: number) =>
 export const FAQS: Faq[] = [
   {
     category: "Orders & Shipping",
-    question: "How fast is shipping, and is it really free?",
+    question: "How fast is shipping, and is shipping free?",
     answer:
       "Orders of ₹1,000 or more ship free within India. Standard delivery takes 2–4 business days for ₹30; express (1–2 business days) is ₹300. We pack to order rather than from a warehouse shelf, so allow a day or two for packing before the courier collects.",
   },
@@ -63,9 +63,9 @@ export const FAQS: Faq[] = [
   },
   {
     category: "Brewing",
-    question: "Where are your teas grown, really?",
+    question: "Where are your teas grown?",
     answer:
-      "Our teas are single-origin Darjeeling. Our buyers on the ground in the various tea gardens of Darjeeling buy them direct, with no auction houses and no blending across estates. The Gardens page has the details.",
+      "Our teas are single-origin Darjeeling. Our buyers on the ground in the various tea gardens of Darjeeling buy them direct, with no auction houses and no blending across estates. Each tea's page names its garden.",
   },
   {
     category: "Brewing",

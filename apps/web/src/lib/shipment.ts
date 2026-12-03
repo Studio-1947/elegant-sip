@@ -27,7 +27,7 @@ export function shipmentSummary(order: Pick<OrderView, 'status' | 'shipment'>): 
   if (!shipment || shipment.status === 'delivered' || ['delivered', 'cancelled', 'refunded'].includes(order.status)) return null
   const expected =
     shipment.expectedDeliveryAt && !isShipmentProblem(shipment.status)
-      ? ` · expected ${formatDayMonth(shipment.expectedDeliveryAt)}`
+      ? `, expected ${formatDayMonth(shipment.expectedDeliveryAt)}`
       : ''
   return `${shipmentLabel(shipment.status)}${expected}`
 }

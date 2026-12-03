@@ -187,7 +187,7 @@ export default function ProductPhotos({ product, onSaved, notify }: { product: P
             <>
               <span className={`grid h-10 w-10 place-items-center rounded-full bg-[#8bb56e]/15 text-xl text-[#4a7333] transition ${dragging ? 'scale-110' : ''}`}>+</span>
               <span className="text-xs font-semibold text-[#1b261b]">{dragging ? 'Drop to upload' : 'Add photos'}</span>
-              <span className="text-[10px] leading-tight text-[#4a584a]">Click or drag in · JPG, PNG, WebP · 15 MB</span>
+              <span className="text-[10px] leading-tight text-[#4a584a]">Click or drag in, JPG, PNG, WebP, 15 MB</span>
             </>
           )}
         </button>

@@ -8,7 +8,7 @@ export default function NotFoundPage() {
       <div className="max-w-lg mx-auto text-center">
         <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-5">404</span>
         <h1 className="text-4xl md:text-6xl font-bold uppercase tracking-tight leading-[1.05] mb-6">
-          This leaf has <span className="text-[#4a7333]">drifted away</span>
+          Page not found
         </h1>
         <p className="text-sm text-[#4a584a] leading-relaxed mb-10">
           The page you're looking for doesn't exist. Perhaps it was steeped too long, or the

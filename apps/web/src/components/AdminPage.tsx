@@ -52,10 +52,9 @@ function Stat({ label, value, hint, tone, onClick, index }: { label: string; val
   }
   return (
     <button onClick={onClick} style={{ '--i': index } as CSSProperties} className={`adm-rise group relative overflow-hidden p-4 text-left sm:p-5 ${cardClass}`}>
-      <span className={`pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-gradient-to-br to-transparent transition-transform duration-500 group-hover:scale-125 ${tones[tone]}`} />
       <p className="relative text-[10px] font-mono uppercase tracking-[0.18em] text-[#4a584a]">{label}</p>
       <p className={`relative mt-2 text-3xl font-bold tabular-nums ${value > 0 ? tones[tone].split(' ')[1] : 'text-[#1b261b]/30'}`}>{value}</p>
-      <p className="relative mt-1 text-[11px] text-[#4a584a]">{hint} →</p>
+      <p className="relative mt-1 text-[11px] text-[#4a584a]">{hint}</p>
     </button>
   )
 }
@@ -148,7 +147,7 @@ function Dashboard() {
         <header className="adm-rise mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-[#1b261b] px-3 py-1 text-[10px] font-mono uppercase tracking-[0.2em] text-white">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#8bb56e]" /> Staff only
+              <span className="h-1.5 w-1.5 rounded-full bg-[#8bb56e]" /> Staff only
             </span>
             <h1 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">Hello{user?.name && !user.nameIsPlaceholder ? `, ${user.name.split(' ')[0]}` : ''} 👋</h1>
             <p className="mt-1.5 text-sm text-[#4a584a]">Here's what needs you today.</p>
@@ -157,7 +156,7 @@ function Dashboard() {
             {config && (
               <button onClick={() => setStatusOpen(true)} className={quietButton}>
                 <span className={`h-2 w-2 rounded-full ${ready === checks.length ? 'bg-[#4a7333]' : 'bg-amber-500'}`} />
-                System status · {ready}/{checks.length}
+                System status, {ready}/{checks.length} checks ready
               </button>
             )}
             <button onClick={refresh} disabled={loading} className={quietButton}>
@@ -253,7 +252,7 @@ function Dashboard() {
             }}
             className={quietButton}
           >
-            Open inventory →
+            Open inventory
           </button>
         }
       >
@@ -264,7 +263,7 @@ function Dashboard() {
             {lowStock.map((v, i) => (
               <li key={`${v.productSlug}-${v.size}`} style={{ '--i': i } as CSSProperties} className="adm-rise flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-[#1b261b]/[0.07]">
                 <span className="text-sm">
-                  {v.productName} <span className="text-[#4a584a]">· {v.size}</span>
+                  {v.productName} <span className="text-[#4a584a]">, {v.size}</span>
                 </span>
                 <span className="flex flex-wrap items-center justify-end gap-2">
                   <b className={`rounded-lg px-2 py-0.5 font-mono text-sm ${v.stock === 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{v.stock} left</b>

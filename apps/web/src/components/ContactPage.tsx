@@ -87,7 +87,6 @@ export default function ContactPage() {
     <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans pt-32 pb-24 px-6 md:px-12 lg:px-24">
       <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
         <div>
-          <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-4">Contact</span>
           <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-tight mb-6">Write to Us</h1>
           <p className="text-sm text-[#4a584a] leading-relaxed mb-10">
             Questions about an order, a sourcing curiosity, a wholesale inquiry, or a tea recommendation

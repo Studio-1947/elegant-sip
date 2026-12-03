@@ -75,7 +75,7 @@ export default function OfferConfirm({ action, productSlug, onCancel, onDone }: 
           <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-lg bg-white px-3 py-2 text-xs">
             {changes.map((c) => (
               <li key={`${c.productSlug}/${c.size}`} className="flex flex-wrap gap-x-2">
-                <span className="font-bold">{c.productName}{c.retired ? ' (retired)' : ''} · {c.size}</span>
+                <span className="font-bold">{c.productName}{c.retired ? ' (retired)' : ''}, {c.size}</span>
                 <span className="text-[#4a584a]">{priceText(c.before)} → {priceText(c.after)}</span>
               </li>
             ))}

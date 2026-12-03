@@ -12,7 +12,7 @@ const celsius = (temperature: string) =>
 const shortTime = (time: string) => time.replace('minutes', 'min').replace('minute', 'min')
 const shortLeaf = (leafAmount: string) => leafAmount.split(' per ')[0]
 
-/** Staggered-reveal result card for the Taste Matcher. */
+/** Result card for the Taste Matcher. */
 export default function QuizResult({ match, onClose, onReset }: { match: Product; onClose: () => void; onReset: () => void }) {
   const [isAdding, setIsAdding] = useState(false)
   const [isAdded, setIsAdded] = useState(false)
@@ -42,7 +42,6 @@ export default function QuizResult({ match, onClose, onReset }: { match: Product
     <div className="flex flex-col py-2">
       {/* Header */}
       <div className="mb-6">
-        <span className="qz-rise block text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase mb-1">Your Tea Match</span>
         <h2 className="qz-rise text-3xl md:text-4xl font-bold font-sans tracking-tight text-[#1b261b]" style={delay(0.08)}>
           {match.name}
         </h2>
@@ -69,7 +68,7 @@ export default function QuizResult({ match, onClose, onReset }: { match: Product
             className="qz-rise text-xs font-mono tracking-widest uppercase text-[#4a7333] hover:text-[#1b261b] transition-colors mt-4"
             style={delay(0.38)}
           >
-            View full details →
+            View full details
           </Link>
         </div>
 
@@ -135,7 +134,7 @@ export default function QuizResult({ match, onClose, onReset }: { match: Product
                   : 'bg-[#1b261b] hover:bg-[#2b3a2b] text-white shadow-md'
               }`}
             >
-              {isAdding ? 'Adding...' : isAdded ? 'Go to Cart' : `Add Match to Cart • ${formatINR(match.fromPrice ?? 0)}`}
+              {isAdding ? 'Adding…' : isAdded ? 'Go to cart' : `Add match to cart for ${formatINR(match.fromPrice ?? 0)}`}
             </button>
             <button
               onClick={onReset}

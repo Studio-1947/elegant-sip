@@ -131,7 +131,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
                 priceCurrency: 'INR',
                 price: v.price / RUPEE,
                 name: v.size,
-                sku: `${product.slug}--${v.size.split(' · ')[0].toLowerCase()}`,
+                sku: `${product.slug}--${v.size.toLowerCase()}`,
                 url: absoluteUrl(`/product/${product.slug}`),
                 itemCondition: 'https://schema.org/NewCondition',
                 availability: v.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -285,9 +285,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
 
           {/* Info */}
           <div>
-            <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-3">
-              {product.category}
-            </span>
+            <p className="text-xs font-mono tracking-widest uppercase text-[#4a584a] mb-3">{product.category}</p>
             <h1 className="text-4xl md:text-5xl font-bold uppercase tracking-tight leading-[1.05] mb-4">{product.name}</h1>
             <ProductGardenLine productSlug={product.slug} />
 
@@ -301,18 +299,18 @@ export default function ProductDetailPage({ id }: { id?: string }) {
                     </svg>
                   ))}
                 </div>
-                <span className="text-xs font-mono text-[#4a584a]">{rating.average} · {rating.count} reviews</span>
+                <span className="text-xs font-mono text-[#4a584a]">{rating.average} out of 5, {rating.count} reviews</span>
               </div>
             )}
 
             {comingSoon ? (
               <p className="inline-block bg-[#8bb56e]/10 border border-[#8bb56e]/30 rounded-lg px-4 py-2.5 text-[#4a7333] text-xs font-mono font-bold tracking-widest uppercase mb-6">
-                Coming soon · next harvest
+                Coming soon, next harvest
               </p>
             ) : (
               <div className="flex flex-col items-start gap-1.5 mb-6">
                 <PriceTag price={activeVariant.price} compareAtPrice={activeVariant.compareAtPrice} size="page" />
-                <span className="text-xs font-mono text-[#4a584a]">/ {activeVariant.size} · incl. GST</span>
+                <span className="text-xs font-mono text-[#4a584a]">{activeVariant.size}, including GST</span>
               </div>
             )}
 
@@ -326,7 +324,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
                 }}
                 className="inline-block mb-8 py-2 -my-2 text-xs font-mono tracking-widest uppercase text-[#4a7333] hover:text-[#1b261b] underline decoration-[#8bb56e]/50 underline-offset-4 transition-colors"
               >
-                Read the full description ↓
+                Read the full description
               </a>
             )}
 
@@ -355,7 +353,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
                               : 'border-[#1b261b]/20 bg-white text-[#1b261b] hover:border-[#8bb56e]'
                           }`}
                       >
-                        {v.size} · {formatINR(v.price)}
+                        {v.size}, {formatINR(v.price)}
                         {soldOut && <span className="no-underline ml-1.5 text-[11px] font-mono uppercase">Sold out</span>}
                       </button>
                     )
@@ -442,7 +440,6 @@ export default function ProductDetailPage({ id }: { id?: string }) {
         {/* Full description, always open: split on blank lines into paragraphs */}
         {product.longDescription && (
           <section id="about-this-tea" aria-labelledby="about-this-tea-heading" className="scroll-mt-32 mb-12 md:mb-16 max-w-3xl">
-            <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">The Tea</span>
             <h2 id="about-this-tea-heading" className="text-2xl md:text-3xl font-bold uppercase tracking-tight mb-6">
               About {product.name}
             </h2>
@@ -487,8 +484,7 @@ export default function ProductDetailPage({ id }: { id?: string }) {
         {related.length > 0 && (
           <div>
             <div className="text-center mb-10">
-              <span className="text-[#4a7333] text-xs font-mono tracking-[0.3em] uppercase block mb-2">More Teas</span>
-              <h2 className="text-2xl md:text-3xl font-bold uppercase tracking-tight">You May Also Love</h2>
+              <h2 className="text-2xl md:text-3xl font-bold uppercase tracking-tight">You may also like</h2>
             </div>
             {/* Phones: the same compact tiles as the shop */}
             <div className="md:hidden relative flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar gap-3 -mx-6 px-6 scroll-px-6">

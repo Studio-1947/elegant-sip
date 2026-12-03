@@ -150,7 +150,7 @@ export default function CartsPanel({ onOpenOrder }: { onOpenOrder: (number: stri
                   </span>
                   <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#4a584a] sm:shrink-0 sm:justify-end sm:text-right">
                     <span>
-                      <b className="text-[#1b261b]">{formatINR(value(c))}</b> · {c.itemCount} pack{c.itemCount === 1 ? '' : 's'}
+                      <b className="text-[#1b261b]">{formatINR(value(c))}</b>, {c.itemCount} pack{c.itemCount === 1 ? '' : 's'}
                     </span>
                     <span>Last active {formatDateTime(c.lastActivityAt)}</span>
                   </span>
@@ -197,7 +197,7 @@ export default function CartsPanel({ onOpenOrder }: { onOpenOrder: (number: stri
                   <p>
                     {open.customer.phone ? (
                       <a href={whatsapp(open.customer.phone)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#4a7333] hover:underline">
-                        {open.customer.phone} · WhatsApp
+                        {open.customer.phone}, WhatsApp
                       </a>
                     ) : (
                       <span className="text-[#4a584a]">No phone</span>
@@ -223,7 +223,7 @@ export default function CartsPanel({ onOpenOrder }: { onOpenOrder: (number: stri
                   {open.items.map((item) => (
                     <li key={`${item.productSlug}-${item.variantSize}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                       <span>
-                        {item.productName} <span className="text-[#4a584a]">· {item.variantSize}</span>
+                        {item.productName} <span className="text-[#4a584a]">, {item.variantSize}</span>
                       </span>
                       <span className="text-xs text-[#4a584a]">
                         {item.quantity} × {formatINR(item.unitPrice)} = <b className="text-[#1b261b]">{formatINR(item.quantity * item.unitPrice)}</b>
@@ -253,7 +253,7 @@ export default function CartsPanel({ onOpenOrder }: { onOpenOrder: (number: stri
                   </button>
                 </span>
                 <span className="text-xs text-[#4a584a]">
-                  {open.order.status.replaceAll('_', ' ')} · <b className="text-[#1b261b]">{formatINR(open.order.total)}</b>
+                  {open.order.status.replaceAll('_', ' ')}, <b className="text-[#1b261b]">{formatINR(open.order.total)}</b>
                 </span>
               </section>
             )}

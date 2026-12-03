@@ -12,7 +12,7 @@ describe('product page FAQ', () => {
   it('asks five questions from the shop FAQ, first one open, and links to the rest', () => {
     render(<ProductFaq />)
     expect(questions()).toEqual([
-      'How fast is shipping, and is it really free?',
+      'How fast is shipping, and is shipping free?',
       'How fresh is the tea when it arrives?',
       "What's the best way to brew Darjeeling first flush?",
       'How many steeps can I get from one serving of leaves?',

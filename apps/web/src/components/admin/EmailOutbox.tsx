@@ -73,10 +73,10 @@ export default function EmailOutbox() {
                     <span className="text-sm font-bold wrap-break-word">{message.subject}</span>
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider ${message.status === 'failed' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>{message.status === 'failed' ? 'Failed' : 'Retrying'}</span>
                   </div>
-                  <p className="mt-1 text-xs text-[#4a584a] break-all">{KIND_LABELS[message.kind] ?? message.kind} · to {message.to}</p>
+                  <p className="mt-1 text-xs text-[#4a584a] break-all">{KIND_LABELS[message.kind] ?? message.kind}, to {message.to}</p>
                   <p className="mt-1 text-[10px] font-mono text-[#4a584a]">
-                    First tried {formatDateTime(message.createdAt)} · {message.attempts} attempt{message.attempts === 1 ? '' : 's'}
-                    {message.status === 'pending' ? ` · next try ${formatDateTime(message.nextAttemptAt)}` : ''}
+                    First tried {formatDateTime(message.createdAt)}, {message.attempts} attempt{message.attempts === 1 ? '' : 's'}
+                    {message.status === 'pending' ? `, next try ${formatDateTime(message.nextAttemptAt)}` : ''}
                   </p>
                   {message.lastError && <p className="mt-1 max-w-2xl text-xs text-rose-800 wrap-break-word">{message.lastError}</p>}
                 </div>
