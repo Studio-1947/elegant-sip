@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { getLenis } from '../../../lib/scroll'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Admin popup window.
@@ -49,6 +50,9 @@ export default function Modal({
     if (stack.length === 0) {
       savedOverflow = document.body.style.overflow
       document.body.style.overflow = 'hidden'
+      // Body overflow alone does not stop Lenis: it drives the window scroll
+      // itself, so a wheel over the popup would scroll the page behind it.
+      getLenis()?.stop()
     }
     stack.push(id)
 
@@ -79,7 +83,10 @@ export default function Modal({
     return () => {
       document.removeEventListener('keydown', onKey)
       stack.splice(stack.indexOf(id), 1)
-      if (stack.length === 0) document.body.style.overflow = savedOverflow
+      if (stack.length === 0) {
+        document.body.style.overflow = savedOverflow
+        getLenis()?.start()
+      }
       restore?.focus?.()
     }
   }, [open, id])
@@ -116,7 +123,11 @@ export default function Modal({
             </svg>
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-6 py-5 sm:px-7">{children}</div>
+        {/* data-lenis-prevent: let this scroller handle the wheel natively instead
+            of Lenis redirecting it to the page underneath. */}
+        <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-6 py-5 sm:px-7">
+          {children}
+        </div>
         {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-[#1b261b]/[0.07] bg-white/60 px-6 py-4 sm:px-7">{footer}</footer>}
       </div>
     </div>,
