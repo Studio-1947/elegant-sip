@@ -98,14 +98,22 @@ export default function ShipmentPanel({
 
   const book = () =>
     run('book', async () => {
-      const result = await api.admin.bookShipment(orderNumber, {
-        ...(courierId ? { courierId } : {}),
-        ...(!hasPhone || phone.trim() ? { phone: phone.trim() } : {}),
-      })
-      setShipment(result.shipment)
-      setCouriers(null)
-      setHasPhone(true)
-      onChanged()
+      try {
+        const result = await api.admin.bookShipment(orderNumber, {
+          ...(courierId ? { courierId } : {}),
+          ...(!hasPhone || phone.trim() ? { phone: phone.trim() } : {}),
+        })
+        setShipment(result.shipment)
+        setCouriers(null)
+        setHasPhone(true)
+        onChanged()
+      } catch (cause) {
+        /* A failed step records its own error on the shipment: reload it so the
+           banner shows this attempt's failure, not the previous one's. */
+        const fresh = await api.admin.shipment(orderNumber).catch(() => null)
+        if (fresh) setShipment(fresh.shipment)
+        if (!fresh?.shipment?.lastError) throw cause
+      }
     })
 
   const sync = () =>
