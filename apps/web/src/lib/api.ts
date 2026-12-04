@@ -692,6 +692,11 @@ export const api = {
         },
       }),
     list: () => request<{ orders: OrderView[] }>('/v1/orders'),
+    /** Emails a code to the address a guest order was placed with. */
+    requestClaim: (orderNumber: string) =>
+      post<{ challengeId: string; delivered: boolean; alreadyYours: boolean }>('/v1/orders/claim/request', { orderNumber }),
+    verifyClaim: (challengeId: string, code: string) =>
+      post<{ orderNumber: string }>('/v1/orders/claim/verify', { challengeId, code }),
     get: (number: string, guestAccessToken?: string | null) =>
       request<OrderView>(`/v1/orders/${encodeURIComponent(number)}`, {
         ...(guestAccessToken ? { headers: { 'X-Order-Access-Token': guestAccessToken } } : {}),
