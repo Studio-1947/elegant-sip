@@ -22,6 +22,7 @@ import { profileRoutes } from './routes/profile.js'
 import { adminRoutes } from './routes/admin.js'
 import { paymentRoutes } from './routes/payments.js'
 import { orderRoutes } from './routes/orders.js'
+import { orderClaimRoutes } from './routes/order-claim.js'
 import { webhookRoutes } from './routes/webhooks.js'
 import { productRoutes } from './routes/products.js'
 import { gardenRoutes } from './routes/gardens.js'
@@ -180,6 +181,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(uploadRoutes)
   await app.register(pincodeRoutes, { prefix: '/v1' })
   await app.register(orderRoutes, { prefix: '/v1' })
+  await app.register(orderClaimRoutes, { prefix: '/v1' })
   await app.register(paymentRoutes, { prefix: '/v1' })
   await app.register(webhookRoutes, { prefix: '/v1' })
   await app.register(accountRoutes, { prefix: '/v1' })

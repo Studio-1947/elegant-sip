@@ -179,6 +179,25 @@ describe('guest checkout', () => {
     expect(stranger.statusCode).toBe(409)
   })
 
+  it('shows a guest order in "My orders" only once the account has confirmed that address', async () => {
+    if (!available) return
+    await setGuestCheckout(true)
+    const email = `guest.claim.${randomUUID()}@example.test`
+    await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { name: 'Guest Claim', email, password: 'correct-horse-battery' } })
+    const login = await app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email, password: 'correct-horse-battery' } })
+    const cookie = `es_session=${login.cookies.find((c) => c.name === 'es_session')!.value}`
+    // Placed signed out, with the account's address in a different case.
+    const placed = await guestCheckout({}, order({ email: email.toUpperCase() }))
+    expect(placed.statusCode).toBe(200)
+    const number = placed.json().order.number
+    const mine = async () => (await app.inject({ method: 'GET', url: '/v1/orders', headers: { cookie } })).json().orders.map((o: { number: string }) => o.number)
+
+    // Unconfirmed address: typing someone's email at checkout must not land the order in their account.
+    expect(await mine()).not.toContain(number)
+    await db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.email, email))
+    expect(await mine()).toContain(number)
+  })
+
   it('still gives a signed-in buyer an account order, with no guest token, while guest checkout is on', async () => {
     if (!available) return
     await setGuestCheckout(true)

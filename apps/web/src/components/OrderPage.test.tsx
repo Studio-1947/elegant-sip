@@ -76,11 +76,62 @@ describe('order page from an email link', () => {
     expect(api.orders.get).not.toHaveBeenCalled()
   })
 
-  it('still says "not found" to a signed-in customer for someone else\'s order', async () => {
+  /* The API answers alike for another account's order and for a guest order not
+     yet in this one, so both get the way to add it. Only the emailed code to the
+     order's own address can actually move it. */
+  it('offers a signed-in customer the way to add an order that is not in their account', async () => {
     auth.state = { user: { id: 'user-2' }, loading: false }
     api.orders.get.mockRejectedValue(notFound())
     render(<OrderPage id={NUMBER} />)
+    expect(await screen.findByRole('heading', { name: 'This order is not in your account' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Add it to my account' }).getAttribute('href')).toBe(`/account?add=${NUMBER}`)
+  })
+
+  it('still says "not found" when the order could not be loaded for another reason', async () => {
+    auth.state = { user: { id: 'user-2' }, loading: false }
+    api.orders.get.mockRejectedValue(new ApiClientError(500, 'server_error', 'Something went wrong.'))
+    render(<OrderPage id={NUMBER} />)
     expect(await screen.findByRole('heading', { name: 'Order not found' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Add it to my account' })).toBeNull()
+  })
+})
+
+describe('order timeline', () => {
+  const shipment = (status: string, events: { at: string; status: string; location: string | null; detail: string | null }[] = []) =>
+    ({ status, courierName: 'Delhivery', awb: 'AWB123', trackingUrl: null, expectedDeliveryAt: null, deliveredAt: null, events }) as unknown as OrderView['shipment']
+  const steps = () => screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
+
+  beforeEach(() => {
+    auth.state = { user: { id: 'user-1' }, loading: false }
+  })
+
+  it('has no "Out for delivery" step for an order without courier tracking', async () => {
+    api.orders.get.mockResolvedValue(order)
+    render(<OrderPage id={NUMBER} />)
+    await screen.findByRole('heading', { name: NUMBER })
+    expect(steps().some((s) => s.includes('Out for delivery'))).toBe(false)
+  })
+
+  it('shows "Out for delivery" as the next step while the parcel is in transit', async () => {
+    api.orders.get.mockResolvedValue({ ...order, status: 'shipped', shippedAt: '2026-11-11T05:00:00.000Z', shipment: shipment('in_transit') })
+    render(<OrderPage id={NUMBER} />)
+    await screen.findByRole('heading', { name: NUMBER })
+    const labels = steps()
+    const outIndex = labels.findIndex((s) => s.includes('Out for delivery'))
+    expect(outIndex).toBeGreaterThan(labels.findIndex((s) => s.startsWith('Shipped')))
+    expect(outIndex).toBeLessThan(labels.findIndex((s) => s.startsWith('Delivered')))
+    expect(labels[outIndex]).toContain('The courier will take it out on the delivery day.')
+  })
+
+  it('marks "Out for delivery" done, dated from the courier scan', async () => {
+    const scan = { at: '2026-11-12T03:30:00.000Z', status: 'OUT FOR DELIVERY', location: 'Siliguri', detail: null }
+    api.orders.get.mockResolvedValue({ ...order, status: 'shipped', shippedAt: '2026-11-11T05:00:00.000Z', shipment: shipment('out_for_delivery', [scan]) })
+    render(<OrderPage id={NUMBER} />)
+    await screen.findByRole('heading', { name: NUMBER })
+    const step = steps().find((s) => s.startsWith('Out for delivery'))
+    expect(step).toBeTruthy()
+    expect(step).not.toContain('The courier will take it out')
+    expect(step).not.toContain('Taken out for delivery.')
   })
 })
 
