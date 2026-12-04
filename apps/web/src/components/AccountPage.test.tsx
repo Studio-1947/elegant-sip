@@ -61,6 +61,27 @@ describe('adding a guest order to the account', () => {
     await waitFor(() => expect(screen.getAllByText(order.number).length).toBeGreaterThan(0))
   })
 
+  it('arrives from an order link with the number filled in and the field focused, and links back to the order', async () => {
+    window.history.replaceState(null, '', `/account?add=${order.number}`)
+    try {
+      api.orders.requestClaim.mockResolvedValue({ challengeId: CHALLENGE, delivered: true, alreadyYours: false })
+      api.orders.verifyClaim.mockResolvedValue({ orderNumber: order.number })
+      const ui = userEvent.setup()
+      render(<AccountPage />)
+      const input = await screen.findByLabelText('Order number')
+      expect((input as HTMLInputElement).value).toBe(order.number)
+      await waitFor(() => expect(document.activeElement).toBe(input))
+
+      await ui.click(screen.getByRole('button', { name: 'Send code' }))
+      await ui.type(await screen.findByLabelText('6-digit code'), '123456')
+      await ui.click(screen.getByRole('button', { name: 'Add order' }))
+      const link = await screen.findByRole('link', { name: 'View order' })
+      expect(link.getAttribute('href')).toBe(`/order/${order.number}`)
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
   it('says so when the order is already in the account, without asking for a code', async () => {
     api.orders.requestClaim.mockResolvedValue({ challengeId: CHALLENGE, delivered: false, alreadyYours: true })
     const ui = userEvent.setup()

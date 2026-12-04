@@ -33,7 +33,10 @@ export default function AccountPage() {
   const [phoneCode, setPhoneCode] = useState('')
   const [phoneMessage, setPhoneMessage] = useState<string | null>(null)
   const [phoneBusy, setPhoneBusy] = useState(false)
-  const [claimNumber, setClaimNumber] = useState('')
+  // The order page sends a customer here with ?add=<number> for an order not in their account.
+  const [claimFromLink] = useState(() => new URLSearchParams(window.location.search).get('add')?.trim().slice(0, 40) ?? '')
+  const [claimNumber, setClaimNumber] = useState(claimFromLink)
+  const [claimedNumber, setClaimedNumber] = useState<string | null>(null)
   const [claimChallenge, setClaimChallenge] = useState<string | null>(null)
   const [claimCode, setClaimCode] = useState('')
   const [claimMessage, setClaimMessage] = useState<string | null>(null)
@@ -57,6 +60,11 @@ export default function AccountPage() {
       cancelled = true
     }
   }, [user])
+
+  // Once the card is on screen, bring a customer who came from an order link straight to it.
+  useEffect(() => {
+    if (claimFromLink && !loadingOrders) document.getElementById('claim-order-number')?.focus()
+  }, [claimFromLink, loadingOrders])
 
   useDocumentMeta('My Account | Elegant Sip', 'Your Elegant Sip orders and saved teas.', { noindex: true })
 
@@ -88,7 +96,7 @@ export default function AccountPage() {
     e.preventDefault()
     const number = claimNumber.trim().toUpperCase()
     if (!number) { setClaimMessage('Enter the order number from your confirmation email.'); return }
-    setClaimMessage(null); setClaimBusy(true)
+    setClaimMessage(null); setClaimedNumber(null); setClaimBusy(true)
     try {
       const result = await api.orders.requestClaim(number)
       if (result.alreadyYours) { setClaimMessage(`${number} is already in your orders.`); return }
@@ -105,7 +113,7 @@ export default function AccountPage() {
       const { orderNumber } = await api.orders.verifyClaim(claimChallenge, claimCode)
       // The order is added by now; a failed reload must not turn that into an error.
       void api.orders.list().then((r) => setOrders(r.orders)).catch(() => {})
-      setClaimMessage(`${orderNumber} has been added to your orders.`); setClaimChallenge(null); setClaimCode(''); setClaimNumber('')
+      setClaimMessage(`${orderNumber} has been added to your orders.`); setClaimedNumber(orderNumber); setClaimChallenge(null); setClaimCode(''); setClaimNumber('')
     }
     catch (err) { setClaimMessage(err instanceof ApiClientError ? err.message : 'Could not verify that code.') } finally { setClaimBusy(false) }
   }
@@ -241,7 +249,7 @@ export default function AccountPage() {
             <p className="text-xs text-[#4a584a] mb-4">If you ordered as a guest or with another email, add it here. We'll send a code to the email used for that order.</p>
             {!claimChallenge ? (
               <form onSubmit={(e) => void requestClaim(e)} className="flex flex-col sm:flex-row gap-3">
-                <input value={claimNumber} onChange={(e) => setClaimNumber(e.target.value)} placeholder="ES-20261202-A1B2C3" aria-label="Order number" autoComplete="off" maxLength={40} className="flex-1 min-w-0 border border-[#1b261b]/15 rounded-lg px-4 py-3 text-sm font-mono uppercase" />
+                <input id="claim-order-number" value={claimNumber} onChange={(e) => setClaimNumber(e.target.value)} placeholder="ES-20261202-A1B2C3" aria-label="Order number" autoComplete="off" maxLength={40} className="flex-1 min-w-0 border border-[#1b261b]/15 rounded-lg px-4 py-3 text-sm font-mono uppercase" />
                 <button type="submit" disabled={claimBusy} className="bg-[#1b261b] text-white text-xs font-bold uppercase tracking-widest rounded-lg px-5 py-3">{claimBusy ? 'Sending…' : 'Send code'}</button>
               </form>
             ) : (
@@ -250,7 +258,12 @@ export default function AccountPage() {
                 <button type="submit" disabled={claimBusy || claimCode.length !== 6} className="bg-[#1b261b] text-white text-xs font-bold uppercase tracking-widest rounded-lg px-5 py-3">{claimBusy ? 'Checking…' : 'Add order'}</button>
               </form>
             )}
-            {claimMessage && <p role="status" className="text-xs text-[#4a584a] mt-3">{claimMessage}</p>}
+            {claimMessage && (
+              <p role="status" className="text-xs text-[#4a584a] mt-3">
+                {claimMessage}
+                {claimedNumber && <> <Link to={`/order/${encodeURIComponent(claimedNumber)}`} className="font-bold underline">View order</Link></>}
+              </p>
+            )}
           </section>
         )}
 

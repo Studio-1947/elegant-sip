@@ -17,6 +17,8 @@ export default function OrderPage({ id }: { id?: string }) {
   const [order, setOrder] = useState<OrderView | null>(null)
   const [loading, setLoading] = useState(Boolean(id))
   const [error, setError] = useState<string | null>(null)
+  /** A 404 to a signed-in customer: most often a guest order not yet in this account. */
+  const [notInAccount, setNotInAccount] = useState(false)
   const { user, loading: authLoading } = useAuth()
   const { openLogin } = useUi()
   const [invoiceError, setInvoiceError] = useState<string | null>(null)
@@ -38,13 +40,19 @@ export default function OrderPage({ id }: { id?: string }) {
   if (loadKey !== prevLoadKey) {
     setPrevLoadKey(loadKey)
     if (loadKey === null) setLoading(false)
-    else if (loadKey !== 'auth') setLoading(true)
+    else if (loadKey !== 'auth') {
+      setLoading(true)
+      // Another order or account: never show the previous one under this URL.
+      setOrder(null)
+    }
   }
 
   useEffect(() => {
     if (!id) return
     // Orders belong to accounts: wait until we know who is signed in.
     if (authLoading) return
+    // A new order or account: the last order's status must not count this one as just paid.
+    statusRef.current = null
     let cancelled = false
     const guestAccessToken = sessionStorage.getItem(`elegant_sip_order_access_${id}`)
     const load = () =>
@@ -59,10 +67,12 @@ export default function OrderPage({ id }: { id?: string }) {
           statusRef.current = o.status
           setOrder(o)
           setError(null)
+          setNotInAccount(false)
         })
         .catch((err) => {
           if (cancelled) return
           setError(err instanceof ApiClientError ? err.message : 'We could not load that order.')
+          setNotInAccount(err instanceof ApiClientError && err.status === 404)
         })
         .finally(() => !cancelled && setLoading(false))
 
@@ -108,6 +118,26 @@ export default function OrderPage({ id }: { id?: string }) {
         >
           Sign in
         </button>
+      </div>
+    )
+  }
+
+  if (!order && notInAccount && id) {
+    // Email links reach customers whose guest order is not in this account yet.
+    return (
+      <div className="min-h-screen bg-[#f9faf7] text-[#1b261b] font-sans pt-40 pb-24 px-6 text-center">
+        <h1 className="text-3xl font-bold mb-4">This order is not in your account</h1>
+        <p className="text-sm text-[#4a584a] mb-8 max-w-md mx-auto">
+          If you placed <span className="font-mono">{id}</span> as a guest or with another email, you can add it here. We will email a code to the address used for the order.
+        </p>
+        <Link to={`/account?add=${encodeURIComponent(id)}`} className="inline-block bg-[#1b261b] hover:bg-[#2b3a2b] text-white text-xs font-bold tracking-widest uppercase py-3 px-8 rounded-lg transition-colors">
+          Add it to my account
+        </Link>
+        <p className="mt-6">
+          <Link to="/account" className="text-xs font-mono tracking-widest uppercase text-[#4a584a] hover:text-[#4a7333] transition-colors">
+            Go to My Account
+          </Link>
+        </p>
       </div>
     )
   }
@@ -407,6 +437,11 @@ function timelineFor(order: OrderView) {
   const packed = ['packed', 'shipped', 'delivered'].includes(order.status)
   const shipped = ['shipped', 'delivered'].includes(order.status)
   const delivered = order.status === 'delivered'
+  // Only a courier-tracked parcel reports this step; manually shipped orders skip it.
+  const outForDelivery = order.shipment
+    ? delivered || ['out_for_delivery', 'delivered'].includes(order.shipment.status)
+    : null
+  const outForDeliveryAt = order.shipment?.events.find((event) => /out for delivery/i.test(event.status))?.at ?? null
   if (order.status === 'cancelled') return [{ label: 'Order placed', complete: true, date: order.placedAt }, { label: 'Cancelled', complete: true, date: order.cancelledAt, detail: 'This order was cancelled.' }]
   if (order.status === 'refunded') return [{ label: 'Order placed', complete: true, date: order.placedAt }, { label: 'Refunded', complete: true, date: [...(order.refunds ?? [])].reverse().find((refund) => refund.processedAt)?.processedAt ?? null, detail: 'Your refund has been processed.' }]
   return [
@@ -414,6 +449,9 @@ function timelineFor(order: OrderView) {
     { label: 'Payment confirmed', complete: paid, date: order.paidAt, detail: paid ? 'Payment confirmed.' : 'Awaiting secure payment confirmation.' },
     { label: 'Packed', complete: packed, date: null, detail: packed ? 'Your teas have been packed.' : 'We will pack your order next.' },
     { label: 'Shipped', complete: shipped, date: order.shippedAt, detail: shipped ? (order.tracking?.number ? `Tracking: ${order.tracking.number}` : 'With the courier.') : order.tracking?.number ? `Courier booked (tracking ${order.tracking.number}), waiting for pickup.` : 'Tracking will appear here when dispatched.' },
+    ...(outForDelivery === null
+      ? []
+      : [{ label: 'Out for delivery', complete: outForDelivery, date: outForDelivery ? outForDeliveryAt : null, detail: outForDelivery ? 'Taken out for delivery.' : 'The courier will take it out on the delivery day.' }]),
     { label: 'Delivered', complete: delivered, date: delivered ? (order.shipment?.deliveredAt ?? null) : null, detail: delivered ? 'Delivered.' : order.shipment?.expectedDeliveryAt && !isShipmentProblem(order.shipment.status) ? `Expected by ${formatShortDate(order.shipment.expectedDeliveryAt)}.` : 'Awaiting delivery confirmation.' },
   ]
 }
