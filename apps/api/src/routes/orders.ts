@@ -26,7 +26,10 @@ import {
   shipments,
   stockLedger,
   type OrderAttribution,
+  users,
 } from '../db/schema-commerce.js'
+import { claimGuestOrders } from '../lib/guest-orders.js'
+import { isPlaceholderEmail } from './auth-shared.js'
 import { ApiError } from '../lib/problem.js'
 import { unavailableReason, unitPrice } from '../lib/catalogue-pricing.js'
 import { getGateway } from '../lib/gateway.js'
@@ -637,6 +640,16 @@ export const orderRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       if (!request.session) {
         throw new ApiError(401, 'unauthenticated', 'Sign in required', 'Sign in to see your orders.')
+      }
+      /* Orders placed as a guest after the address was confirmed (signed out, or
+         on another device) would otherwise wait for the next Google sign-in.
+         Only a confirmed address claims, as on the confirmation link itself. */
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, request.session.userId),
+        columns: { id: true, email: true, emailVerifiedAt: true },
+      })
+      if (user?.emailVerifiedAt && !isPlaceholderEmail(user.email)) {
+        await db.transaction((tx) => claimGuestOrders(tx, user.id, user.email))
       }
       const rows = await db.query.orders.findMany({
         where: eq(orders.userId, request.session.userId),
