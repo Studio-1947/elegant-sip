@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm'
 import { COUPONS_ENABLED } from '@elegantsip/shared'
 import { buildApp } from './app.js'
 import { db, sql } from './db/client.js'
-import { users } from './db/schema-commerce.js'
+import { orders, users } from './db/schema-commerce.js'
 import { redis } from './lib/sessions.js'
 
 /*
@@ -30,6 +30,14 @@ let failures = 0
 const stamp = Date.now()
 const EMAIL = `smoke${stamp}@example.com`
 const PASSWORD = 'a-long-enough-password'
+const UTM = {
+  source: 'instagram',
+  medium: 'paid_social',
+  campaign: `smoke-${stamp}`,
+  content: 'admin-order-check',
+  click: 'meta' as const,
+  landingPath: '/shop',
+}
 
 line('\nCUSTOMER JOURNEY')
 
@@ -130,6 +138,9 @@ const placed = await app.inject({
     },
     shippingMethod: 'standard',
     couponCode: 'SIP10',
+    // Mirrors a visitor landing from an Instagram/Meta ad. This makes the
+    // resulting paid test order visible in Admin > Orders and Admin > Reports.
+    attribution: UTM,
   },
 })
 if (placed.statusCode !== 200) {
@@ -175,6 +186,12 @@ readBack.json().status === 'paid' ? ok('order reads back as paid') : fail('order
 const history = await app.inject({ method: 'GET', url: '/v1/orders', headers: auth })
 history.json().orders.length >= 1 ? ok('order history is account-scoped') : fail('order history empty')
 
+/* The paid order retains the campaign tags received at checkout. */
+const storedAttribution = await db.query.orders.findFirst({ where: eq(orders.number, order.number) })
+JSON.stringify(storedAttribution?.attribution) === JSON.stringify(UTM)
+  ? ok('UTM attribution stored', `${UTM.source} / ${UTM.campaign}`)
+  : fail('UTM attribution stored', JSON.stringify(storedAttribution?.attribution))
+
 const verifiedReview = await app.inject({
   method: 'POST',
   url: '/v1/products/first-flush-broken-leaf/reviews',
@@ -201,7 +218,19 @@ const relogin = await app.inject({ method: 'POST', url: '/v1/auth/login', payloa
 const adminAuth = { cookie: `es_session=${relogin.cookies.find((c) => c.name === 'es_session')?.value}` }
 
 const queue = await app.inject({ method: 'GET', url: '/v1/admin/orders?status=paid', headers: adminAuth })
-queue.statusCode === 200 ? ok('order queue', `${queue.json().orders.length} paid`) : fail('order queue', String(queue.statusCode))
+const queuedOrder = queue.json().orders?.find((candidate: { number: string }) => candidate.number === order.number)
+queue.statusCode === 200 && queuedOrder
+  ? ok('order queue', `${order.number} is visible to staff`)
+  : fail('order queue', String(queue.statusCode))
+
+const salesReport = await app.inject({ method: 'GET', url: '/v1/admin/reports/sales', headers: adminAuth })
+const attributionRow = salesReport.json().bySource?.find(
+  (row: { source: string; medium: string | null; campaign: string | null }) =>
+    row.source === UTM.source && row.medium === UTM.medium && row.campaign === UTM.campaign,
+)
+salesReport.statusCode === 200 && attributionRow?.orders >= 1
+  ? ok('sales-by-source report', `${UTM.source} / ${UTM.medium} / ${UTM.campaign}`)
+  : fail('sales-by-source report', salesReport.body.slice(0, 160))
 
 const invoice = await app.inject({ method: 'GET', url: `/v1/admin/orders/${order.number}/invoice`, headers: adminAuth })
 if (invoice.statusCode === 200) {

@@ -18,7 +18,11 @@ npm run dev --workspace @elegantsip/api
 | Mail catcher | http://localhost:8025 |
 
 `npm run smoke --workspace @elegantsip/api` drives the whole customer and
-shopkeeper journey in-process and prints what it checked.
+shopkeeper journey in-process and prints what it checked. It creates a uniquely
+named local smoke buyer and a paid order tagged as an Instagram paid-social
+campaign, then confirms that the order is in the staff queue and the campaign
+appears in **Admin → Reports → Sales by source**. Run it only against the local
+fake-payment stack; it is not a production checkout test.
 
 ## The rules this codebase holds to
 
