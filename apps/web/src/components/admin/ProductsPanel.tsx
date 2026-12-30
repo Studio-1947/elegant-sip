@@ -10,6 +10,7 @@ import ProductPacks from './ProductPacks'
 import ProductPhotos from './ProductPhotos'
 import OfferConfirm from './OfferConfirm'
 import { useFeedback } from './ui/Feedback'
+import { useCan } from './permissions'
 import Modal from './ui/Modal'
 import { Empty, Spinner, Switch, Tabs } from './ui/controls'
 
@@ -50,6 +51,10 @@ const TABS: { value: Filter; label: string }[] = [
 
 export default function ProductsPanel({ active = true }: { active?: boolean }) {
   const { toast } = useFeedback()
+  const can = useCan()
+  // Managers see the catalogue but cannot change it; the API refuses the writes either way.
+  const editable = can('products.edit')
+  const canOffer = can('offers.manage')
   const [products, setProducts] = useState<Product[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [tab, setTab] = useState<EditorTab>('photos')
@@ -173,9 +178,12 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => setAdding(true)} className={primaryButton}>
-            + Add tea
-          </button>
+          {editable && (
+            <button onClick={() => setAdding(true)} className={primaryButton}>
+              + Add tea
+            </button>
+          )}
+          {canOffer && (
           <div ref={menu} className="relative">
             <button
               onClick={() => setMenuOpen((v) => !v)}
@@ -217,6 +225,7 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
 
@@ -375,7 +384,7 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
                   <div className="absolute right-3 top-3 z-10 flex flex-col items-end gap-1">
                     <Switch
                       checked={onSale}
-                      disabled={busy === p.slug}
+                      disabled={busy === p.slug || !editable}
                       onChange={(v) => void toggleListed(p, v)}
                       label={`${p.name} on sale (off retires it)`}
                     />
@@ -402,7 +411,7 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
         </>
       )}
 
-      <Modal open={current !== null} onClose={() => setEditing(null)} size="xl" eyebrow="Edit product" title={current?.name ?? ''}>
+      <Modal open={current !== null} onClose={() => setEditing(null)} size="xl" eyebrow={editable ? 'Edit product' : 'View product'} title={current?.name ?? ''}>
         {current && (
           <>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -419,17 +428,18 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
                 View on site ↗
               </a>
             </div>
-            <p className="-mt-3 mb-4 text-[11px] text-[#4a584a]">
+            {!editable && <p className="-mt-3 mb-4 text-[11px] font-semibold text-[#4a584a]">View only. A Super admin changes products, prices and offers.</p>}
+            <p className={`-mt-3 mb-4 text-[11px] text-[#4a584a] ${editable ? '' : 'hidden'}`}>
               {tab === 'photos' && 'Every photo change saves the moment you make it.'}
               {tab === 'packs' && 'Each pack saves with its own button.'}
               {tab === 'details' && 'Text and info cards save together with “Save details”.'}
             </p>
             {/* Keyed on the saved product so each form resets to what the API holds after a save. */}
-            <div key={`${tab}-${JSON.stringify(current)}`} className="adm-rise">
+            <fieldset disabled={!editable} key={`${tab}-${JSON.stringify(current)}`} className="adm-rise m-0 min-w-0 border-0 p-0">
               {tab === 'photos' && <ProductPhotos product={current} onSaved={saved} notify={toast} />}
               {tab === 'packs' && (
                 <>
-                  {current.variants.some((v) => v.compareAtPrice) && (
+                  {canOffer && current.variants.some((v) => v.compareAtPrice) && (
                     <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-[#8bb56e]/10 p-3 text-xs text-[#315b26]">
                       <span className="mr-auto">This tea has an offer running.</span>
                       <button onClick={() => setOffer({ action: 'end-offer', slug: current.slug })} className={quietButton}>
@@ -444,7 +454,7 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
                 </>
               )}
               {tab === 'details' && <ProductDetailsForm product={current} onSaved={saved} notify={toast} />}
-            </div>
+            </fieldset>
           </>
         )}
       </Modal>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '../lib/router'
 import { useCart } from './CartContext'
 import { getProduct } from '../data/products'
+import { isStaffRole } from '@elegantsip/shared/permissions'
 import { useAuth } from './AuthContext'
 import { useUi } from './UiContext'
 import { useIsMobile } from '../lib/useMediaQuery'
@@ -218,7 +219,7 @@ export default function SiteHeader({ isNavbar, routeName, route }: SiteHeaderPro
           {/* Account */}
           {user ? (
             <div className="hidden md:flex items-center gap-3">
-              {user.role === 'admin' && (
+              {isStaffRole(user.role) && (
                 <Link
                   to="/admin"
                   className="text-xs font-mono uppercase tracking-wider text-[#4a584a] hover:text-[#4a7333] transition-colors"
@@ -299,7 +300,7 @@ export default function SiteHeader({ isNavbar, routeName, route }: SiteHeaderPro
                 </button>
               )}
               {user && (
-                user.role === 'admin' && (
+                isStaffRole(user.role) && (
                   <Link
                     to="/admin"
                     className={`py-3.5 text-xs font-mono tracking-widest uppercase border-b border-[#1b261b]/5 transition-colors ${routeName === 'admin' ? 'text-[#4a7333] font-bold' : 'text-[#1b261b] hover:text-[#4a7333]'}`}

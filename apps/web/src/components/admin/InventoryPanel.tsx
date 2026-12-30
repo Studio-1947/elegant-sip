@@ -6,6 +6,7 @@ import { AdjustStock, StockHistory, WeightEditor } from './InventoryDialogs'
 import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
 import { Empty, Spinner, Switch } from './ui/controls'
+import { useCan } from './permissions'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Inventory — every pack of every tea in one list: what can be sold, what
@@ -17,6 +18,9 @@ import { Empty, Spinner, Switch } from './ui/controls'
 const keyOf = (r: { productSlug: string; size: string }) => `${r.productSlug}::${r.size}`
 
 export default function InventoryPanel() {
+  const can = useCan()
+  const canExport = can('data.export')
+  const canEditProducts = can('products.edit')
   const { toast } = useFeedback()
   const [rows, setRows] = useState<InventoryRow[]>([])
   const [threshold, setThreshold] = useState<number | null>(null)
@@ -96,7 +100,7 @@ export default function InventoryPanel() {
         </p>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setHistory({ row: null })} className={quietButton}>Stock history</button>
-          <button onClick={exportCsv} disabled={shown.length === 0} className={quietButton}>Export CSV</button>
+          {canExport && <button onClick={exportCsv} disabled={shown.length === 0} className={quietButton}>Export CSV</button>}
           <button onClick={reload} disabled={loading} className={quietButton}>
             {loading ? <Spinner className="h-3.5 w-3.5" /> : '↻'} Reload
           </button>
@@ -150,7 +154,8 @@ export default function InventoryPanel() {
                   </span>
                   <span className="col-span-2 flex flex-wrap justify-end gap-1.5 md:col-span-1">
                     <button onClick={() => setAdjusting(r)} className={quietButton}>Adjust…</button>
-                    <button onClick={() => setWeighing(weighing === keyOf(r) ? null : keyOf(r))} className={quietButton}>Weight…</button>
+                    {/* Pack weight is product data, changed by whoever can edit products. */}
+                    {canEditProducts && <button onClick={() => setWeighing(weighing === keyOf(r) ? null : keyOf(r))} className={quietButton}>Weight…</button>}
                     <button onClick={() => setHistory({ row: r })} className={quietButton}>History</button>
                   </span>
                 </div>

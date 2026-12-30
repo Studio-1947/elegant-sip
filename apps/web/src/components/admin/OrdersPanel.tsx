@@ -7,6 +7,7 @@ import { cardClass, errorText, inputClass, labelClass, primaryButton, quietButto
 import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
 import { Empty, Spinner } from './ui/controls'
+import { useCan } from './permissions'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * The order queue: searched, filtered and paged on the server, so it works the
@@ -75,6 +76,7 @@ export default function OrdersPanel({
   onChanged: () => void
   onOpen: (number: string) => void
 }) {
+  const canExport = useCan()('data.export')
   const { toast } = useFeedback()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -174,9 +176,11 @@ export default function OrdersPanel({
           To
           <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setOffset(0) }} className={inputClass} />
         </label>
-        <button onClick={() => void exportCsv()} disabled={exporting} className={quietButton}>
-          {exporting ? <Spinner className="h-3.5 w-3.5" /> : '⇩'} Export CSV
-        </button>
+        {canExport && (
+          <button onClick={() => void exportCsv()} disabled={exporting} className={quietButton}>
+            {exporting ? <Spinner className="h-3.5 w-3.5" /> : '⇩'} Export CSV
+          </button>
+        )}
       </div>
 
       <div className="no-scrollbar -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">

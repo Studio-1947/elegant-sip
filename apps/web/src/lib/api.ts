@@ -1,4 +1,4 @@
-import type { Garden, Problem, Product } from '@elegantsip/shared'
+import type { Garden, Problem, Product, UserRole } from '@elegantsip/shared'
 import type { Attribution } from './attribution'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -119,7 +119,7 @@ export interface SessionUser {
   id: string
   email: string
   name: string
-  role: 'customer' | 'admin'
+  role: UserRole
   emailVerified: boolean
   /** WhatsApp-only accounts carry stand-in values that must not reach an order. */
   emailIsPlaceholder?: boolean

@@ -23,6 +23,7 @@ export const adminMediaRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/uploads/product-photo',
     {
+      config: { permission: 'products.edit' },
       bodyLimit: MAX_UPLOAD_BYTES,
       schema: {
         tags: ['Admin'],
@@ -57,6 +58,7 @@ export const adminMediaRoutes: FastifyPluginAsyncZod = async (app) => {
   app.delete(
     '/admin/products/:slug/variants/:size',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Remove a pack size',

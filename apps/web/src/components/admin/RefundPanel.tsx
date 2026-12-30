@@ -3,6 +3,7 @@ import { ApiClientError, api, type AdminRefund, type AdminRefundLedger, type Adm
 import { formatINR } from '../../lib/currency'
 import { formatDateTime } from '../../lib/dates'
 import { paiseToRupeeInput, parseRupees, type Parsed } from '../../lib/adminInput'
+import { useCan } from './permissions'
 
 /**
  * Refund amount typed by staff, in whole rupees, checked against what is
@@ -44,6 +45,7 @@ function resultMessage(result: AdminRefundResult): string {
  * The API does the gateway call; this panel only reports what came back.
  */
 export default function RefundPanel({ orderNumber, onChanged }: { orderNumber: string; onChanged: () => void }) {
+  const canRefund = useCan()('refunds.issue')
   const [ledger, setLedger] = useState<AdminRefundLedger | null>(null)
   const [amountInput, setAmountInput] = useState('')
   const [full, setFull] = useState(false)
@@ -181,7 +183,11 @@ export default function RefundPanel({ orderNumber, onChanged }: { orderNumber: s
         </div>
       )}
 
-      {ledger.refundable > 0 && !pending && (
+      {ledger.refundable > 0 && !canRefund && (
+        <p className="mt-4 rounded-lg bg-[#f9faf7] p-3 text-xs text-[#4a584a]">{formatINR(ledger.refundable)} can still be refunded. Ask a Super admin to issue it.</p>
+      )}
+
+      {canRefund && ledger.refundable > 0 && !pending && (
         <div className="mt-4 space-y-3 rounded-lg bg-[#f9faf7] p-3">
           <div className="flex flex-wrap items-end gap-2">
             <label className="block text-[10px] font-mono uppercase tracking-wider text-[#4a584a]">

@@ -1,3 +1,4 @@
+import type { UserRole } from '@elegantsip/shared'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiClientError, api, type LoginResult, type SessionUser } from '../lib/api'
 
@@ -14,7 +15,8 @@ export interface User {
   id: string
   name: string
   email: string
-  role: 'customer' | 'admin'
+  /** Effective role; deactivated staff read as `customer`. */
+  role: UserRole
   emailVerified: boolean
   /** WhatsApp-only accounts carry stand-in email/name values that must not reach an order. */
   emailIsPlaceholder: boolean

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import { formatIndianMobile } from '@elegantsip/shared'
+import { isStaffRole } from '@elegantsip/shared/permissions'
 import { useAuth, type User } from '../AuthContext'
 import { ApiClientError, api, credentialsApi, mfaApi, type MfaStatus } from '../../lib/api'
 import { cachedAuthMethods, loadAuthMethods } from '../../lib/authMethods'
@@ -822,7 +823,7 @@ export default function AccountSettingsSection({ onSignedOutEverywhere }: { onSi
         <NameCard user={user} />
         {whatsappOnly ? <AddCredentialsCard user={user} onAdded={setCredentialsNotice} /> : <EmailCard user={user} />}
         {!whatsappOnly && <PasswordCard email={user.email} />}
-        {user.role === 'admin' && !whatsappOnly && <TwoStepCard email={user.email} />}
+        {isStaffRole(user.role) && !whatsappOnly && <TwoStepCard email={user.email} />}
         <SignOutEverywhereCard onSignedOut={onSignedOutEverywhere} />
       </div>
     </section>

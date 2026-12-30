@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import Redis from 'ioredis'
+import type { UserRole } from '@elegantsip/shared'
 import { env } from '../env.js'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -50,7 +51,8 @@ export async function pingRedis(timeoutMs = 1_000): Promise<boolean> {
 export interface SessionData {
   userId: string
   email: string
-  role: 'customer' | 'admin'
+  /** The role at sign-in. A hint only: access checks read the database (lib/staff.ts). */
+  role: UserRole
 }
 
 const keyFor = (token: string) => `session:${createHash('sha256').update(token).digest('hex')}`

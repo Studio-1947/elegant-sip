@@ -19,6 +19,7 @@ export const adminAuditRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/audit',
     {
+      config: { permission: 'audit.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Staff audit log',
