@@ -48,6 +48,49 @@ export interface FilterOptions {
   states: string[]
 }
 
+export type Momentum = 'rising' | 'falling' | 'steady' | 'small-base'
+
+export interface ProductVariantInsight {
+  size: string
+  units: number
+  revenue: number
+  orders: number
+  stock: number | null
+  daysLeft: number | null
+  soldLast30: number
+}
+
+export interface ProductInsight {
+  slug: string
+  name: string
+  imageSrc: string
+  category: string
+  state: 'on-sale' | 'coming-soon' | 'archived' | 'gone'
+  inCatalogue: boolean
+  units: number
+  revenue: number
+  orders: number
+  previousUnits: number
+  previousRevenue: number
+  momentum: Momentum
+  changePercent: number | null
+  stock: number | null
+  soldLast30: number
+  daysLeft: number | null
+  soldOutPacks: number
+  variants: ProductVariantInsight[]
+}
+
+export interface InsightsProducts {
+  period: { from: string; to: string; days: number }
+  previousPeriod: { from: string; to: string; days: number }
+  totals: { revenue: number; units: number; orders: number; productsSold: number }
+  products: ProductInsight[]
+  categories: { category: string; revenue: number; units: number; products: number }[]
+  packSizes: { size: string; units: number; revenue: number; orders: number }[]
+  meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number; momentumSmallBase: number; stockWindowDays: number; lowStockThreshold: number }
+}
+
 const qs = (f: InsightsFilters) => {
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(f)) if (v) params.set(k, v)
@@ -57,4 +100,5 @@ const qs = (f: InsightsFilters) => {
 export const insightsApi = {
   filters: () => request<FilterOptions>('/v1/admin/insights/filters'),
   overview: (f: InsightsFilters) => request<InsightsOverview>(`/v1/admin/insights/overview?${qs(f)}`),
+  products: (f: InsightsFilters) => request<InsightsProducts>(`/v1/admin/insights/products?${qs(f)}`),
 }

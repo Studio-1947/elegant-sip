@@ -36,6 +36,7 @@ interface Line {
   slug: string
   quantity: number
   unitPrice: number
+  size?: string
 }
 
 /** One paid order at an exact instant. */
@@ -68,7 +69,7 @@ async function order(paidAt: string, opts: { total: number; lines: Line[]; statu
       orderId: row.id,
       productSlug: line.slug,
       productName: line.slug,
-      variantSize: '100 g',
+      variantSize: line.size ?? '100 g',
       sku: `${TAG}-${n}-${line.slug}`,
       imageSrc: '/x.webp',
       unitPrice: line.unitPrice,
@@ -109,6 +110,11 @@ beforeAll(async () => {
   // Paid in February, refunded in March.
   const feb = await order('2001-02-15T12:00:00+05:30', { total: 40000, lines: [{ slug: flush, quantity: 4, unitPrice: 10000 }], state: 'Narnia' })
   await refund(feb, 15000, '2001-03-05T10:00:00+05:30')
+  // April: a tea no longer in the catalogue, and a pack size written differently.
+  await order('2001-04-10T12:00:00+05:30', { total: 19000, lines: [{ slug: `${TAG}-retired`, quantity: 2, unitPrice: 5000 }, { slug: flush, quantity: 1, unitPrice: 9000, size: '100G' }] })
+  // May then June: enough units in both for momentum to be read.
+  await order('2001-05-15T12:00:00+05:30', { total: 60000, lines: [{ slug: flush, quantity: 6, unitPrice: 10000 }] })
+  await order('2001-06-15T12:00:00+05:30', { total: 80000, lines: [{ slug: flush, quantity: 8, unitPrice: 10000 }] })
 })
 
 afterAll(async () => {
@@ -203,5 +209,70 @@ describe('insights overview', () => {
     const f = (await app.inject({ method: 'GET', url: '/v1/admin/insights/filters', headers: { cookie: admin } })).json()
     expect(f.categories).toEqual(expect.arrayContaining(['Green Tea', 'First Flush']))
     expect(Array.isArray(f.sources)).toBe(true)
+  })
+})
+
+const productsView = async (query: string, cookie = admin) => (await app.inject({ method: 'GET', url: `/v1/admin/insights/products?${query}`, headers: { cookie } })).json()
+type P = { slug: string; units: number; revenue: number; orders: number; previousUnits: number; momentum: string; changePercent: number | null; state: string; category: string; variants: { size: string; units: number }[] }
+const bySlug = (d: { products: P[] }, slug: string) => d.products.find((p) => p.slug === slug)
+
+describe('insights products', () => {
+  it('is open to managers, closed to customers', async () => {
+    if (!available) return
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/products', headers: { cookie: customer } })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/products', headers: { cookie: manager } })).statusCode).toBe(200)
+  })
+
+  it('lists teas on sale with zeros for an empty period, and no pack sizes', async () => {
+    if (!available) return
+    const d = await productsView('from=2000-06-01&to=2000-06-30')
+    expect(d.totals).toEqual({ revenue: 0, units: 0, orders: 0, productsSold: 0 })
+    expect(d.packSizes).toEqual([])
+    expect(d.categories).toEqual([])
+    expect(d.products.length).toBeGreaterThan(0)
+    expect(d.products.every((p: P) => p.units === 0 && p.state === 'on-sale')).toBe(true)
+  })
+
+  it('counts order lines of paid orders, leaving out cancelled ones', async () => {
+    if (!available) return
+    const d = await productsView('from=2001-03-01&to=2001-03-31')
+    expect(bySlug(d, flush)).toMatchObject({ units: 2, revenue: 18000, orders: 2, previousUnits: 4, momentum: 'small-base', changePercent: null })
+    expect(bySlug(d, green)).toMatchObject({ units: 2, revenue: 12000, orders: 1 })
+    expect(d.totals).toEqual({ revenue: 30000, units: 4, orders: 2, productsSold: 2 })
+    expect(d.products[0].slug).toBe(flush)
+    expect(d.packSizes).toEqual([{ size: '100 g', units: 4, revenue: 30000, orders: 2 }])
+  })
+
+  it('matches the sales report top products', async () => {
+    if (!available) return
+    const d = await productsView('from=2001-03-01&to=2001-03-31')
+    const report = (await app.inject({ method: 'GET', url: '/v1/admin/reports/sales?from=2001-03-01&to=2001-03-31', headers: { cookie: admin } })).json()
+    for (const top of report.topProducts) expect(bySlug(d, top.productSlug)).toMatchObject({ units: top.units, revenue: top.revenue })
+  })
+
+  it('keeps a tea that left the catalogue, and matches pack sizes without case or spaces', async () => {
+    if (!available) return
+    const d = await productsView('from=2001-04-01&to=2001-04-30')
+    expect(bySlug(d, `${TAG}-retired`)).toMatchObject({ state: 'gone', category: 'No longer in the catalogue', units: 2, revenue: 10000 })
+    expect(d.packSizes).toHaveLength(1)
+    expect(d.packSizes[0]).toMatchObject({ units: 3, orders: 1 })
+    // A category filter only counts that category's lines, so the retired tea drops out.
+    const flushOnly = await productsView(`from=2001-04-01&to=2001-04-30&category=${encodeURIComponent('First Flush')}`)
+    expect(bySlug(flushOnly, `${TAG}-retired`)).toBeUndefined()
+    expect(flushOnly.totals).toMatchObject({ revenue: 9000, units: 1, orders: 1 })
+  })
+
+  it('reads momentum only with enough units in both periods', async () => {
+    if (!available) return
+    expect(bySlug(await productsView('from=2001-06-01&to=2001-06-30'), flush)).toMatchObject({ units: 8, previousUnits: 6, momentum: 'rising', changePercent: 33 })
+  })
+
+  it('filters by category, source and state', async () => {
+    if (!available) return
+    const greenOnly = await productsView(`from=2001-03-01&to=2001-03-31&category=${encodeURIComponent('Green Tea')}`)
+    expect(greenOnly.totals).toMatchObject({ revenue: 12000, units: 2, orders: 1 })
+    expect(greenOnly.products.every((p: P) => p.category === 'Green Tea')).toBe(true)
+    expect((await productsView('from=2001-03-01&to=2001-03-31&source=instagram')).totals).toMatchObject({ units: 3, orders: 1 })
+    expect((await productsView('from=2001-03-01&to=2001-03-31&state=Odisha')).totals).toMatchObject({ revenue: 20000, orders: 1 })
   })
 })

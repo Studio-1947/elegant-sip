@@ -1,10 +1,10 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { cardClass, quietButton } from '../adminUi'
+import { useState } from 'react'
+import { quietButton } from '../adminUi'
 import type { ExceptionSection, InsightsOverview } from './api'
 import Funnel from './charts/Funnel'
-import Sparkline from './charts/Sparkline'
 import TrendChart from './charts/TrendChart'
-import { change, count, formatINR, shortDay, shortINR, type Change } from './format'
+import { Card, DataNotices, Kpi, Segmented } from './ui'
+import { change, count, formatINR, shortDay, shortINR } from './format'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Insights Overview. Every figure comes from GET /admin/insights/overview;
@@ -17,61 +17,6 @@ const METRICS: { value: Metric; label: string }[] = [
   { value: 'orders', label: 'Paid orders' },
   { value: 'units', label: 'Units' },
 ]
-
-function ChangeText({ c, days, goodWhenUp = true }: { c: Change; days: number; goodWhenUp?: boolean }) {
-  const span = `vs previous ${days} day${days === 1 ? '' : 's'}`
-  if (c.kind === 'none') return <span className="text-[#4a584a]">Too little to compare {span.replace('vs ', 'with the ')}</span>
-  if (c.kind === 'new') return <span className="text-[#4a584a]">None in the previous {days} days</span>
-  if (c.kind === 'flat') return <span className="text-[#4a584a]">About the same {span}</span>
-  const good = (c.kind === 'up') === goodWhenUp
-  return (
-    <span className={good ? 'text-[#315b26]' : 'text-rose-700'}>
-      <b className="font-semibold tabular-nums">
-        {c.kind === 'up' ? 'Up' : 'Down'} {c.percent}%
-      </b>{' '}
-      <span className="text-[#4a584a]">{span}</span>
-    </span>
-  )
-}
-
-function Kpi({ label, value, hint, c, days, spark, goodWhenUp, index }: { label: string; value: string; hint?: string; c: Change; days: number; spark: number[]; goodWhenUp?: boolean; index: number }) {
-  return (
-    <div style={{ '--i': index } as CSSProperties} className={`adm-rise flex min-w-0 flex-col p-4 ${cardClass}`}>
-      <p className="truncate text-[10px] font-mono uppercase tracking-[0.16em] text-[#4a584a]">{label}</p>
-      <p className="mt-1.5 truncate text-2xl font-bold tabular-nums text-[#1b261b]">{value}</p>
-      <p className="mt-1 text-[11px] leading-snug">
-        <ChangeText c={c} days={days} goodWhenUp={goodWhenUp} />
-      </p>
-      {hint && <p className="mt-0.5 text-[11px] text-[#4a584a]">{hint}</p>}
-      <div className="mt-auto">
-        <Sparkline values={spark} />
-      </div>
-    </div>
-  )
-}
-
-function Card({ title, note, action, className = '', children }: { title: string; note?: string; action?: ReactNode; className?: string; children: ReactNode }) {
-  return (
-    <section className={`min-w-0 rounded-2xl border border-[#1b261b]/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(15,22,15,0.04)] sm:p-5 ${className}`}>
-      <div className="mb-3 flex flex-wrap items-start gap-3">
-        <div className="min-w-[12rem] flex-1">
-          <h2 className="text-sm font-bold text-[#1b261b]">{title}</h2>
-          {note && <p className="mt-0.5 text-xs text-[#4a584a]">{note}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-export function Banner({ tone = 'info', children }: { tone?: 'info' | 'warn'; children: ReactNode }) {
-  return (
-    <div role="note" className={`mb-4 rounded-xl px-4 py-3 text-sm ${tone === 'warn' ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200' : 'bg-[#1b261b]/[0.04] text-[#1b261b] ring-1 ring-[#1b261b]/[0.08]'}`}>
-      {children}
-    </div>
-  )
-}
 
 const SECTION_LABEL: Record<ExceptionSection, string> = { orders: 'Open orders', returns: 'Open returns', inventory: 'Open inventory', settings: 'Open settings' }
 
@@ -94,22 +39,13 @@ export default function Overview({
 
   return (
     <div>
-      {meta.demoOrders > 0 && (
-        <Banner tone="warn">
-          <b>Demo orders are included.</b> This database holds {count(meta.demoOrders)} made-up orders from the local demo seed. Remove them with <code className="font-mono text-xs">npm run db:seed:demo -- --remove</code>.
-        </Banner>
-      )}
-      {now.orders === 0 ? (
-        <Banner>
-          No paid orders between {shortDay(period.from)} and {shortDay(period.to)}{filtered ? ' with these filters' : ''}. Try a longer period{filtered ? ' or clear the filters' : ''}.
-        </Banner>
-      ) : (
-        meta.smallSample && (
-          <Banner tone="warn">
-            Only {count(now.orders)} paid order{now.orders === 1 ? '' : 's'} in this period. With fewer than {meta.smallSampleBelow}, the changes below are too small to draw conclusions from.
-          </Banner>
-        )
-      )}
+      <DataNotices
+        demoOrders={meta.demoOrders}
+        orders={now.orders}
+        smallSample={meta.smallSample}
+        smallSampleBelow={meta.smallSampleBelow}
+        empty={`No paid orders between ${shortDay(period.from)} and ${shortDay(period.to)}${filtered ? ' with these filters' : ''}. Try a longer period${filtered ? ' or clear the filters' : ''}.`}
+      />
 
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <Kpi index={0} label="Revenue" value={formatINR(now.gross)} hint={`${formatINR(now.net)} after refunds`} c={change(now.gross, before.gross, before.orders)} days={days} spark={spark('gross')} />
@@ -125,18 +61,7 @@ export default function Overview({
           title="Daily trend"
           note={`India days. The dashed line is ${shortDay(previousPeriod.from)} to ${shortDay(previousPeriod.to)}, day for day.`}
           action={
-            <div className="inline-flex rounded-xl bg-[#1b261b]/[0.05] p-1" role="group" aria-label="Measure">
-              {METRICS.map((m) => (
-                <button
-                  key={m.value}
-                  onClick={() => setMetric(m.value)}
-                  aria-pressed={metric === m.value}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${metric === m.value ? 'bg-white text-[#1b261b] shadow-sm' : 'text-[#4a584a] hover:text-[#1b261b]'}`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
+            <Segmented label="Measure" value={metric} options={METRICS} onChange={setMetric} />
           }
         >
           <TrendChart

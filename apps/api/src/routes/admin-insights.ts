@@ -8,6 +8,8 @@ import { orders } from '../db/schema-commerce.js'
 import { activeStaffRole } from '../lib/staff.js'
 import { SMALL_SAMPLE, insightsQuerySchema, periods, sourceKeySql, sourceLabelSql, stateSql } from '../lib/insights/metrics.js'
 import { dailySeries, demoOrderCount, exceptions, funnel, headline, isSmallSample } from '../lib/insights/overview.js'
+import { MOMENTUM_SMALL_BASE, STOCK_WINDOW_DAYS, productInsights } from '../lib/insights/products.js'
+import { getStoreSettings } from '../lib/settings.js'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Admin Insights. Every figure is aggregated here in SQL; no order rows go
@@ -32,6 +34,37 @@ const metaSchema = z.object({
   /** Paid orders in the period are fewer than `smallSampleBelow` (but not zero). */
   smallSample: z.boolean(),
   smallSampleBelow: z.number().int(),
+})
+
+const productVariantSchema = z.object({
+  size: z.string(),
+  units: z.number().int(),
+  revenue: paiseSchema,
+  orders: z.number().int(),
+  stock: z.number().int().nullable().describe('Null when the pack is no longer in the catalogue'),
+  daysLeft: z.number().int().nullable().describe('Null without sales in the stock window, or when not on sale'),
+  soldLast30: z.number().int(),
+})
+
+const productRowSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  imageSrc: z.string(),
+  category: z.string(),
+  state: z.enum(['on-sale', 'coming-soon', 'archived', 'gone']),
+  inCatalogue: z.boolean(),
+  units: z.number().int(),
+  revenue: paiseSchema,
+  orders: z.number().int(),
+  previousUnits: z.number().int(),
+  previousRevenue: paiseSchema,
+  momentum: z.enum(['rising', 'falling', 'steady', 'small-base']),
+  changePercent: z.number().int().nullable(),
+  stock: z.number().int().nullable(),
+  soldLast30: z.number().int(),
+  daysLeft: z.number().int().nullable().describe('Days until the first pack runs out at the last 30 days\' rate'),
+  soldOutPacks: z.number().int(),
+  variants: z.array(productVariantSchema),
 })
 
 export const adminInsightRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -133,6 +166,54 @@ export const adminInsightRoutes: FastifyPluginAsyncZod = async (app) => {
         funnel: cartFunnel,
         exceptions: todo,
         meta: { demoOrders: demo, smallSample: isSmallSample(now.orders), smallSampleBelow: SMALL_SAMPLE },
+      }
+    },
+  )
+
+  app.get(
+    '/admin/insights/products',
+    {
+      config: { permission: 'insights.view' },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Insights: sales by tea and pack, momentum and stock cover',
+        description: [
+          'Product revenue is the sum of order lines on paid orders that were not cancelled: before order discounts, without shipping and GST. It matches the top products in GET /admin/reports/sales, not gross revenue.',
+          `Momentum compares units with the equal period before; under ${MOMENTUM_SMALL_BASE} units in either period it is \`small-base\`.`,
+          `Days left use every sale in the last ${STOCK_WINDOW_DAYS} days, whatever the filters. Teas on sale are listed even without sales; others only when they sold.`,
+        ].join('\n'),
+        querystring: insightsQuerySchema,
+        response: {
+          200: z.object({
+            period: periodSchema,
+            previousPeriod: periodSchema,
+            totals: z.object({ revenue: paiseSchema, units: z.number().int(), orders: z.number().int(), productsSold: z.number().int() }),
+            products: z.array(productRowSchema),
+            categories: z.array(z.object({ category: z.string(), revenue: paiseSchema, units: z.number().int(), products: z.number().int() })),
+            packSizes: z.array(z.object({ size: z.string(), units: z.number().int(), revenue: paiseSchema, orders: z.number().int() })),
+            meta: metaSchema.extend({ momentumSmallBase: z.number().int(), stockWindowDays: z.number().int(), lowStockThreshold: z.number().int() }),
+          }),
+          400: problemSchema,
+        },
+      },
+    },
+    async (request) => {
+      const query = request.query
+      const { current, previous } = periods(query)
+      const [data, demo, settings] = await Promise.all([productInsights(current, previous, query), demoOrderCount(), getStoreSettings()])
+      const describe = (p: typeof current) => ({ from: p.from, to: p.to, days: p.days })
+      return {
+        period: describe(current),
+        previousPeriod: describe(previous),
+        ...data,
+        meta: {
+          demoOrders: demo,
+          smallSample: isSmallSample(data.totals.orders),
+          smallSampleBelow: SMALL_SAMPLE,
+          momentumSmallBase: MOMENTUM_SMALL_BASE,
+          stockWindowDays: STOCK_WINDOW_DAYS,
+          lowStockThreshold: settings.lowStockThreshold,
+        },
       }
     },
   )
