@@ -10,7 +10,6 @@ import Customers from './Customers'
 import Sources from './Sources'
 import Geography from './Geography'
 import Carts from './Carts'
-import { Segmented } from './ui'
 import { useInsightsUrl, type InsightsView } from './useInsightsUrl'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -18,15 +17,6 @@ import { useInsightsUrl, type InsightsView } from './useInsightsUrl'
  * Loaded on its own (React.lazy in AdminPage), so shoppers never download it.
  * Views: overview, products, customers, sources, geography and carts.
  * ──────────────────────────────────────────────────────────────────────────── */
-
-const VIEW_OPTIONS: { value: InsightsView; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'products', label: 'Products' },
-  { value: 'customers', label: 'Customers' },
-  { value: 'sources', label: 'Sources' },
-  { value: 'geography', label: 'Geography' },
-  { value: 'carts', label: 'Carts' },
-]
 
 type Loaded = { view: 'overview'; data: InsightsOverview } | { view: 'products'; data: InsightsProducts } | { view: 'customers'; data: InsightsCustomers }
   | { view: 'sources'; data: InsightsSources }
@@ -42,15 +32,15 @@ function load(view: InsightsView, f: InsightsFilters): Promise<Loaded> {
   return insightsApi.overview(f).then((data) => ({ view, data }))
 }
 
-export default function InsightsPage({ onOpen }: { onOpen: (section: OpenTarget, orderStatus?: 'paid' | 'shipped' | 'cancelled') => void }) {
+export default function InsightsPage({ view, onOpen }: { view: InsightsView; onOpen: (section: OpenTarget, orderStatus?: 'paid' | 'shipped' | 'cancelled') => void }) {
   const { toast } = useFeedback()
-  const [state, update] = useInsightsUrl()
+  const [state, update] = useInsightsUrl(view)
   const [options, setOptions] = useState<FilterOptions | null>(null)
   // Tagged with the query it answers, so a slow older response never shows as the current one.
   const [result, setResult] = useState<{ key: string; loaded: Loaded } | null>(null)
   const [failure, setFailure] = useState<{ key: string; text: string } | null>(null)
   const filters: InsightsFilters = { from: state.from, to: state.to, category: state.category, source: state.source, state: state.state }
-  const key = JSON.stringify([state.view, filters])
+  const key = JSON.stringify([view, filters])
 
   useEffect(() => {
     insightsApi
@@ -77,7 +67,7 @@ export default function InsightsPage({ onOpen }: { onOpen: (section: OpenTarget,
   const failed = failure?.key === key ? failure.text : null
   const current = result?.key === key ? result.loaded : null
   // While the next answer loads, keep the last one for the same view on screen, dimmed.
-  const stale = !current && result?.loaded.view === state.view ? result.loaded : null
+  const stale = !current && result?.loaded.view === view ? result.loaded : null
   const shown = current ?? stale
   const filtered = Boolean(state.category || state.source || state.state)
 
@@ -86,9 +76,6 @@ export default function InsightsPage({ onOpen }: { onOpen: (section: OpenTarget,
       <h2 id="insights-heading" className="sr-only">
         Insights
       </h2>
-      <div className="no-scrollbar -mx-1 mb-4 overflow-x-auto px-1">
-        <Segmented label="Insights view" value={state.view} options={VIEW_OPTIONS} onChange={(view) => update({ view })} />
-      </div>
       <FilterBar state={state} options={options} onChange={update} />
       {failed ? (
         <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">

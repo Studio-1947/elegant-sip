@@ -3,6 +3,8 @@ import { isStaffRole, type Permission } from '@elegantsip/shared/permissions'
 import { useAuth } from './AuthContext'
 import { api, type AdminConfig, type AdminOrderPage, type AdminOrderStatus, type AdminReturnRequest, type LowStockVariant } from '../lib/api'
 import { Link, useDocumentMeta } from '../lib/router'
+import Sidebar, { BottomNav, INSIGHTS_VIEWS, SECTION_LABEL, type Section } from './admin/Sidebar'
+import { viewFromUrl, type InsightsView } from './admin/insights/useInsightsUrl'
 import OrdersPanel from './admin/OrdersPanel'
 import ProductsPanel from './admin/ProductsPanel'
 import ReturnsPanel from './admin/ReturnsPanel'
@@ -24,7 +26,7 @@ import { staffRoleLabel, useCan, whoCan } from './admin/permissions'
 import { cardClass, errorText, quietButton } from './admin/adminUi'
 import { FeedbackProvider, useFeedback } from './admin/ui/Feedback'
 import Modal from './admin/ui/Modal'
-import { Spinner, Tabs } from './admin/ui/controls'
+import { Spinner } from './admin/ui/controls'
 
 // Insights is its own chunk: only staff who open the tab download it.
 const InsightsPage = lazy(() => import('./admin/insights/InsightsPage'))
@@ -35,8 +37,6 @@ const InsightsPage = lazy(() => import('./admin/insights/InsightsPage'))
  * the shared map (packages/shared/src/permissions.ts); the API checks the same
  * map again on every request. The open section lives in the URL (?section=).
  * ──────────────────────────────────────────────────────────────────────────── */
-
-type Section = 'orders' | 'insights' | 'returns' | 'products' | 'inventory' | 'customers' | 'carts' | 'reports' | 'reviews' | 'gardens' | 'messages' | 'settings'
 
 /** What each section needs. Settings opens for anyone holding one of its parts. */
 const SECTION_NEEDS: Record<Section, Permission[]> = {
@@ -84,11 +84,14 @@ function NoAccess({ section }: { section: Section }) {
 
 function Gate({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-screen place-items-center bg-[#f4f6f1] px-6 pt-24 text-[#1b261b]">
+    <div className="grid min-h-screen place-items-center bg-[#f4f6f1] px-6 text-[#1b261b]">
       <div className="adm-pop w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-[0_30px_70px_-30px_rgba(15,22,15,0.35)] ring-1 ring-black/5">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#8bb56e]/15 text-2xl">🔒</span>
         <h1 className="mt-5 text-2xl font-bold tracking-tight">{title}</h1>
         {children}
+        <Link to="/" className="mt-4 block text-xs font-semibold text-[#4a7333] hover:underline">
+          Back to the shop
+        </Link>
       </div>
     </div>
   )
@@ -102,16 +105,18 @@ function Stat({ label, value, hint, tone, onClick, index }: { label: string; val
     rose: 'from-rose-200/60 text-rose-800',
   }
   return (
-    <button onClick={onClick} style={{ '--i': index } as CSSProperties} className={`adm-rise group relative overflow-hidden p-4 text-left sm:p-5 ${cardClass}`}>
-      <p className="relative text-[10px] font-mono uppercase tracking-[0.18em] text-[#4a584a]">{label}</p>
-      <p className={`relative mt-2 text-3xl font-bold tabular-nums ${value > 0 ? tones[tone].split(' ')[1] : 'text-[#1b261b]/30'}`}>{value}</p>
-      <p className="relative mt-1 text-[11px] text-[#4a584a]">{hint}</p>
+    <button onClick={onClick} style={{ '--i': index } as CSSProperties} className={`adm-rise group flex items-center justify-between gap-3 px-4 py-3 text-left ${cardClass}`}>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold text-[#1b261b]">{label}</span>
+        <span className="hidden truncate text-xs text-[#4a584a] sm:block">{hint}</span>
+      </span>
+      <span className={`text-2xl font-bold tabular-nums ${value > 0 ? tones[tone].split(' ')[1] : 'text-[#1b261b]/30'}`}>{value}</span>
     </button>
   )
 }
 
 function Dashboard() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const { toast } = useFeedback()
   const can = useCan()
   const allowed = (s: Section) => SECTION_NEEDS[s].some(can)
@@ -120,6 +125,9 @@ function Dashboard() {
     setSectionState(next)
     writeSection(next)
   }, [])
+  const [insightsView, setInsightsView] = useState<InsightsView>(viewFromUrl)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
   const [orderFilter, setOrderFilter] = useState<'' | AdminOrderStatus>('')
   const [counts, setCounts] = useState<AdminOrderPage['counts'] | null>(null)
   const [ordersKey, setOrdersKey] = useState(0)
@@ -200,102 +208,113 @@ function Dashboard() {
     setSection('orders')
   }
 
+  const title = section === 'insights' ? INSIGHTS_VIEWS.find((v) => v.value === insightsView)?.label : SECTION_LABEL[section]
+
   return (
-    <div className="min-h-screen bg-[#f4f6f1] px-4 pb-24 pt-28 text-[#1b261b] sm:px-8 md:pt-32 lg:px-16">
-      <div className="mx-auto max-w-6xl">
-        <header className="adm-rise mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#1b261b] px-3 py-1 text-[10px] font-mono uppercase tracking-[0.2em] text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#8bb56e]" /> {staffRoleLabel(user?.role) ?? 'Staff'}
-            </span>
-            <h1 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">Hello{user?.name && !user.nameIsPlaceholder ? `, ${user.name.split(' ')[0]}` : ''} 👋</h1>
-            <p className="mt-1.5 text-sm text-[#4a584a]">Here's what needs you today.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {config && (
-              <button onClick={() => setStatusOpen(true)} className={quietButton}>
-                <span className={`h-2 w-2 rounded-full ${ready === checks.length ? 'bg-[#4a7333]' : 'bg-amber-500'}`} />
-                System status, {ready}/{checks.length} checks ready
-              </button>
-            )}
-            <button onClick={refresh} disabled={loading} className={quietButton}>
-              {loading ? <Spinner className="h-3.5 w-3.5" /> : <span aria-hidden="true">↻</span>} Refresh
+    <div className="min-h-screen bg-[#f4f6f1] text-[#1b261b]">
+      <Sidebar
+        section={section}
+        insightsView={insightsView}
+        allowed={allowed}
+        badges={{ orders: toPack + toShip, returns: awaiting, inventory: lowStock.length }}
+        open={menuOpen}
+        onClose={closeMenu}
+        onSection={setSection}
+        onInsightsView={setInsightsView}
+        user={{ name: user?.name && !user.nameIsPlaceholder ? user.name : (user?.email ?? 'Staff'), role: staffRoleLabel(user?.role) ?? 'Staff' }}
+        onSignOut={() => void logout()}
+      />
+
+      <div className="lg:pl-60">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[#1b261b]/[0.08] bg-[#f4f6f1]/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <h1 className={`min-w-0 flex-1 truncate text-base font-bold ${section === 'insights' ? 'hidden lg:block' : ''}`}>
+            {section === 'insights' && <span className="font-normal text-[#4a584a]">Insights / </span>}
+            {title}
+          </h1>
+          {section === 'insights' && (
+            // Without the sidebar, the Insights view is chosen from the title.
+            <label className="flex min-w-0 flex-1 items-center text-base lg:hidden">
+              <span className="shrink-0 text-[#4a584a]">Insights /&nbsp;</span>
+              <select value={insightsView} onChange={(e) => setInsightsView(e.target.value as InsightsView)} aria-label="Insights view" className="min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-5 font-bold text-[#1b261b] outline-none" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b261b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: '1rem' }}>
+                {INSIGHTS_VIEWS.map((v) => (
+                  <option key={v.value} value={v.value}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {config && (
+            <button onClick={() => setStatusOpen(true)} className={quietButton} aria-label={`System status, ${ready} of ${checks.length} checks ready`}>
+              <span className={`h-2 w-2 rounded-full ${ready === checks.length ? 'bg-[#4a7333]' : 'bg-amber-500'}`} />
+              <span className="hidden sm:inline">
+                {ready}/{checks.length} checks ready
+              </span>
             </button>
-          </div>
+          )}
+          <button onClick={refresh} disabled={loading} className={quietButton} aria-label="Refresh">
+            {loading ? <Spinner className="h-3.5 w-3.5" /> : <span aria-hidden="true">↻</span>}
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
         </header>
 
-        <MfaNudge />
+        <div className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:py-6">
+          <MfaNudge />
 
-        <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat index={0} label="To pack" value={toPack} hint="Paid orders" tone="green" onClick={() => showOrders('paid')} />
-          <Stat index={1} label="To ship" value={toShip} hint="Packed orders" tone="violet" onClick={() => showOrders('packed')} />
-          <Stat index={2} label="Requests" value={awaiting} hint="Returns & cancellations" tone="amber" onClick={() => setSection('returns')} />
-          <Stat index={3} label="Low stock" value={lowStock.length} hint="At your stock threshold" tone="rose" onClick={() => setStockOpen(true)} />
-        </div>
-
-        <div className="no-scrollbar -mx-1 mb-6 overflow-x-auto px-1">
-          <Tabs<Section>
-            value={section}
-            onChange={setSection}
-            items={([
-              { value: 'orders', label: 'Orders', badge: toPack + toShip },
-              { value: 'insights', label: 'Insights' },
-              { value: 'returns', label: 'Returns', badge: awaiting },
-              { value: 'products', label: 'Products' },
-              { value: 'inventory', label: 'Inventory', badge: lowStock.length },
-              { value: 'customers', label: 'Customers' },
-              { value: 'carts', label: 'Carts' },
-              { value: 'reports', label: 'Reports' },
-              { value: 'reviews', label: 'Reviews' },
-              { value: 'gardens', label: 'Gardens' },
-              { value: 'messages', label: 'Messages' },
-              { value: 'settings', label: 'Settings' },
-            ] satisfies { value: Section; label: string; badge?: number }[]).filter((item) => allowed(item.value))}
-          />
-        </div>
-
-        <div key={section} className="adm-rise">
-          {!allowed(section) && <NoAccess section={section} />}
-          {allowed(section) && section === 'orders' && (
-            <OrdersPanel filter={orderFilter} onFilter={setOrderFilter} counts={counts} refreshKey={ordersKey} onChanged={changed} onOpen={setOpenOrder} />
-          )}
-          {allowed(section) && section === 'insights' && (
-            <Suspense
-              fallback={
-                <div className="grid place-items-center py-24 text-[#4a7333]">
-                  <Spinner className="h-7 w-7" />
-                </div>
-              }
-            >
-              <InsightsPage onOpen={(target, status) => (target === 'orders' ? showOrders(status ?? '') : setSection(target))} />
-            </Suspense>
-          )}
-          {allowed(section) && section === 'inventory' && <InventoryPanel />}
-          {allowed(section) && section === 'customers' && <CustomersPanel onOpenOrder={setOpenOrder} />}
-          {allowed(section) && section === 'carts' && <CartsPanel onOpenOrder={setOpenOrder} />}
-          {allowed(section) && section === 'reports' && <ReportsPanel />}
-          {allowed(section) && section === 'messages' && <MessagesPanel />}
-          {allowed(section) && section === 'reviews' && <ReviewQueue />}
-          {allowed(section) && section === 'gardens' && <GardenEditor />}
-          {allowed(section) && section === 'settings' && (
-            <div className="space-y-8">
-              {can('settings.manage') && <StoreSettings onSaved={() => void refreshLowStock()} />}
-              {can('staff.manage') && <StaffPanel />}
-              {can('outbox.manage') && <EmailOutbox />}
-              {can('audit.view') && <AuditLog />}
+          {section === 'orders' && allowed('orders') && (
+            <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Stat index={0} label="To pack" value={toPack} hint="Paid orders" tone="green" onClick={() => showOrders('paid')} />
+              <Stat index={1} label="To ship" value={toShip} hint="Packed orders" tone="violet" onClick={() => showOrders('packed')} />
+              <Stat index={2} label="Requests" value={awaiting} hint="Returns and cancellations" tone="amber" onClick={() => setSection('returns')} />
+              <Stat index={3} label="Low stock" value={lowStock.length} hint="At your stock threshold" tone="rose" onClick={() => setStockOpen(true)} />
             </div>
           )}
-          {allowed(section) && section === 'returns' && (
-            <ReturnsPanel requests={requests} onChanged={changed} onOpen={setOpenOrder} />
+
+          <div key={section} className="adm-rise">
+            {!allowed(section) && <NoAccess section={section} />}
+            {allowed(section) && section === 'orders' && (
+              <OrdersPanel filter={orderFilter} onFilter={setOrderFilter} counts={counts} refreshKey={ordersKey} onChanged={changed} onOpen={setOpenOrder} />
+            )}
+            {allowed(section) && section === 'insights' && (
+              <Suspense
+                fallback={
+                  <div className="grid place-items-center py-24 text-[#4a7333]">
+                    <Spinner className="h-7 w-7" />
+                  </div>
+                }
+              >
+                <InsightsPage view={insightsView} onOpen={(target, status) => (target === 'orders' ? showOrders(status ?? '') : setSection(target))} />
+              </Suspense>
+            )}
+            {allowed(section) && section === 'inventory' && <InventoryPanel />}
+            {allowed(section) && section === 'customers' && <CustomersPanel onOpenOrder={setOpenOrder} />}
+            {allowed(section) && section === 'carts' && <CartsPanel onOpenOrder={setOpenOrder} />}
+            {allowed(section) && section === 'reports' && <ReportsPanel />}
+            {allowed(section) && section === 'messages' && <MessagesPanel />}
+            {allowed(section) && section === 'reviews' && <ReviewQueue />}
+            {allowed(section) && section === 'gardens' && <GardenEditor />}
+            {allowed(section) && section === 'settings' && (
+              <div className="space-y-8">
+                {can('settings.manage') && <StoreSettings onSaved={() => void refreshLowStock()} />}
+                {can('staff.manage') && <StaffPanel />}
+                {can('outbox.manage') && <EmailOutbox />}
+                {can('audit.view') && <AuditLog />}
+              </div>
+            )}
+            {allowed(section) && section === 'returns' && (
+              <ReturnsPanel requests={requests} onChanged={changed} onOpen={setOpenOrder} />
+            )}
+          </div>
+          {/* Kept mounted so the product list is not refetched on every tab switch. */}
+          {allowed('products') && (
+            <div hidden={section !== 'products'} className={section === 'products' ? 'adm-rise' : ''}>
+              <ProductsPanel active={section === 'products'} />
+            </div>
           )}
         </div>
-        {/* Kept mounted so the product list is not refetched on every tab switch. */}
-        {allowed('products') && (
-          <div hidden={section !== 'products'} className={section === 'products' ? 'adm-rise' : ''}>
-            <ProductsPanel active={section === 'products'} />
-          </div>
-        )}
       </div>
+
+      <BottomNav section={section} allowed={allowed} badges={{ orders: toPack + toShip, returns: awaiting, inventory: lowStock.length }} menuOpen={menuOpen} onSection={setSection} onMenu={() => setMenuOpen((o) => !o)} />
 
       <OrderDetailModal number={openOrder} onClose={closeOrder} onChanged={changed} />
 

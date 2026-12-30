@@ -295,7 +295,8 @@ export default function TeaVectorHomepage() {
 
       {/* Rendered even while the loader is up (which overlays it), so the nav
           links exist in the DOM at t=0 for crawlers and assistive tech. */}
-      <SiteHeader isNavbar={isNavbar} routeName={routeName} route={route} />
+      {/* The staff dashboard has its own sidebar and top bar instead. */}
+      {routeName !== 'admin' && <SiteHeader isNavbar={isNavbar} routeName={routeName} route={route} />}
 
       {/* Main content */}
       <main id="main-content" tabIndex={-1} className="relative z-20 outline-none">
@@ -317,7 +318,7 @@ export default function TeaVectorHomepage() {
       </main>
 
       {/* App-level footer for non-home pages */}
-      {!isHome && (
+      {!isHome && routeName !== 'admin' && (
         <div className="relative z-10">
           <Footer />
         </div>

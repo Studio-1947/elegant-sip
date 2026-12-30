@@ -163,8 +163,8 @@ export default function OrdersPanel({
   const orders = page?.orders ?? []
   return (
     <section>
-      <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
-        <label className={labelClass}>
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+        <label className={`${labelClass} col-span-2 sm:col-span-1`}>
           Search
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order number, email, name, phone or PIN" className={inputClass} type="search" />
         </label>
@@ -177,7 +177,7 @@ export default function OrdersPanel({
           <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setOffset(0) }} className={inputClass} />
         </label>
         {canExport && (
-          <button onClick={() => void exportCsv()} disabled={exporting} className={quietButton}>
+          <button onClick={() => void exportCsv()} disabled={exporting} className={`${quietButton} col-span-2 sm:col-span-1`}>
             {exporting ? <Spinner className="h-3.5 w-3.5" /> : '⇩'} Export CSV
           </button>
         )}

@@ -12,21 +12,21 @@ import type { InsightsFilters } from './api'
 export const VIEWS = ['overview', 'products', 'customers', 'sources', 'geography', 'carts'] as const
 export type InsightsView = (typeof VIEWS)[number]
 
-export interface InsightsUrlState extends InsightsFilters {
-  view: InsightsView
-}
-
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-function read(): InsightsUrlState {
+/** The view named in the URL, or the overview. The admin sidebar owns the view. */
+export function viewFromUrl(): InsightsView {
+  const view = new URLSearchParams(window.location.search).get('view')
+  return (VIEWS as readonly string[]).includes(view ?? '') ? (view as InsightsView) : 'overview'
+}
+
+function read(): InsightsFilters {
   const q = new URLSearchParams(window.location.search)
   const fallback = rangeFor('30d')
   const from = q.get('from') ?? ''
   const to = q.get('to') ?? ''
   const valid = DAY.test(from) && DAY.test(to) && from <= to
-  const view = q.get('view')
   return {
-    view: (VIEWS as readonly string[]).includes(view ?? '') ? (view as InsightsView) : 'overview',
     from: valid ? from : fallback.from,
     to: valid ? to : fallback.to,
     category: q.get('category') || undefined,
@@ -35,23 +35,24 @@ function read(): InsightsUrlState {
   }
 }
 
-function write(s: InsightsUrlState) {
-  const q = new URLSearchParams({ section: 'insights', view: s.view, from: s.from, to: s.to })
+function write(s: InsightsFilters, view: InsightsView) {
+  const q = new URLSearchParams({ section: 'insights', view, from: s.from, to: s.to })
   if (s.category) q.set('category', s.category)
   if (s.source) q.set('source', s.source)
   if (s.state) q.set('state', s.state)
   window.history.replaceState(null, '', `${window.location.pathname}?${q}`)
 }
 
-export function useInsightsUrl() {
-  const [state, setState] = useState<InsightsUrlState>(read)
-  useEffect(() => write(state), [state])
+/** The filters, kept in the URL alongside the view the sidebar chose. */
+export function useInsightsUrl(view: InsightsView) {
+  const [state, setState] = useState<InsightsFilters>(read)
+  useEffect(() => write(state, view), [state, view])
   // Back and forward (or an edited URL) bring the page back in step.
   useEffect(() => {
     const onPop = () => setState(read())
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  const update = useCallback((change: Partial<InsightsUrlState>) => setState((s) => ({ ...s, ...change })), [])
+  const update = useCallback((change: Partial<InsightsFilters>) => setState((s) => ({ ...s, ...change })), [])
   return [state, update] as const
 }
