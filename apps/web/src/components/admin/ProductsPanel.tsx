@@ -90,13 +90,16 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
     if (active) void load()
   }, [active, load])
 
-  // The same threshold as the low-stock list and alerts (Settings).
+  // The same threshold as the low-stock list and alerts (Settings). Only those
+  // who can open Settings can read it; for others only sold-out packs count as low.
+  const canReadSettings = can('settings.manage')
   useEffect(() => {
+    if (!canReadSettings) return
     api.storeSettings
       .get()
       .then((s) => setThreshold(s.lowStockThreshold))
       .catch(() => setThreshold(null))
-  }, [])
+  }, [canReadSettings])
 
   // Close the bulk-actions menu on a click outside it or on Escape.
   useEffect(() => {

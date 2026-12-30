@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { isStaffRole, type Permission } from '@elegantsip/shared/permissions'
 import { useAuth } from './AuthContext'
 import { api, type AdminConfig, type AdminOrderPage, type AdminOrderStatus, type AdminReturnRequest, type LowStockVariant } from '../lib/api'
@@ -26,6 +26,9 @@ import { FeedbackProvider, useFeedback } from './admin/ui/Feedback'
 import Modal from './admin/ui/Modal'
 import { Spinner, Tabs } from './admin/ui/controls'
 
+// Insights is its own chunk: only staff who open the tab download it.
+const InsightsPage = lazy(() => import('./admin/insights/InsightsPage'))
+
 /* ────────────────────────────────────────────────────────────────────────────
  * Staff dashboard: orders, returns, products, inventory, customers, carts, reports,
  * reviews, gardens, messages and settings. Each section needs a permission from
@@ -33,11 +36,12 @@ import { Spinner, Tabs } from './admin/ui/controls'
  * map again on every request. The open section lives in the URL (?section=).
  * ──────────────────────────────────────────────────────────────────────────── */
 
-type Section = 'orders' | 'returns' | 'products' | 'inventory' | 'customers' | 'carts' | 'reports' | 'reviews' | 'gardens' | 'messages' | 'settings'
+type Section = 'orders' | 'insights' | 'returns' | 'products' | 'inventory' | 'customers' | 'carts' | 'reports' | 'reviews' | 'gardens' | 'messages' | 'settings'
 
 /** What each section needs. Settings opens for anyone holding one of its parts. */
 const SECTION_NEEDS: Record<Section, Permission[]> = {
   orders: ['orders.view'],
+  insights: ['insights.view'],
   returns: ['returns.manage'],
   products: ['products.view'],
   inventory: ['inventory.view'],
@@ -235,6 +239,7 @@ function Dashboard() {
             onChange={setSection}
             items={([
               { value: 'orders', label: 'Orders', badge: toPack + toShip },
+              { value: 'insights', label: 'Insights' },
               { value: 'returns', label: 'Returns', badge: awaiting },
               { value: 'products', label: 'Products' },
               { value: 'inventory', label: 'Inventory', badge: lowStock.length },
@@ -253,6 +258,17 @@ function Dashboard() {
           {!allowed(section) && <NoAccess section={section} />}
           {allowed(section) && section === 'orders' && (
             <OrdersPanel filter={orderFilter} onFilter={setOrderFilter} counts={counts} refreshKey={ordersKey} onChanged={changed} onOpen={setOpenOrder} />
+          )}
+          {allowed(section) && section === 'insights' && (
+            <Suspense
+              fallback={
+                <div className="grid place-items-center py-24 text-[#4a7333]">
+                  <Spinner className="h-7 w-7" />
+                </div>
+              }
+            >
+              <InsightsPage onOpen={(target, status) => (target === 'orders' ? showOrders(status ?? '') : setSection(target))} />
+            </Suspense>
           )}
           {allowed(section) && section === 'inventory' && <InventoryPanel />}
           {allowed(section) && section === 'customers' && <CustomersPanel onOpenOrder={setOpenOrder} />}

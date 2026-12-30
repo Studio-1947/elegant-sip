@@ -23,15 +23,8 @@ export const POSTAL_RULES: Record<string, { pattern: RegExp; hint: string }> = {
 }
 export const GENERIC_POSTAL = { pattern: /^[A-Za-z\d][A-Za-z\d\s-]{1,9}$/, hint: 'Enter a valid postal code.' }
 
-/** India's 28 states and 8 union territories, offered as suggestions in the State field. */
-export const INDIAN_STATES = [
-  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
-  'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
-  'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana',
-  'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-  'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi',
-  'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
-]
+/** India's 28 states and 8 union territories, offered as suggestions in the State field (shared with the admin's Insights). */
+export { INDIAN_STATES } from '@elegantsip/shared/indianStates'
 
 /** The address line sent to the courier: the street address, then the landmark if one was given. */
 export const addressLine = (address: string, landmark: string): string => {

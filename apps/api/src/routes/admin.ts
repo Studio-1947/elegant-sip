@@ -31,6 +31,7 @@ import { adminCustomerRoutes } from './admin-customers.js'
 import { adminReportRoutes } from './admin-reports.js'
 import { adminCartRoutes } from './carts.js'
 import { adminStaffRoutes } from './admin-staff.js'
+import { adminInsightRoutes } from './admin-insights.js'
 
 /** The status changes staff may make by hand. Anything else is a 409. */
 const STAFF_TRANSITIONS: Record<string, readonly string[]> = {
@@ -151,6 +152,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(adminReportRoutes)
   await app.register(adminCartRoutes)
   await app.register(adminStaffRoutes)
+  await app.register(adminInsightRoutes)
 
   app.get(
     '/admin/return-requests',

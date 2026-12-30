@@ -214,6 +214,10 @@ export const orders = pgTable(
     index('orders_user_idx').on(t.userId),
     index('orders_status_idx').on(t.status),
     index('orders_email_idx').on(t.email),
+    // Insights and the sales report filter every query on payment time.
+    index('orders_paid_at_idx').on(t.paidAt),
+    // Insights matches guest and account orders on the normalised email.
+    index('orders_email_normalised_idx').on(sql`lower(btrim(${t.email}))`),
     check('orders_total_non_negative', sql`${t.total} >= 0`),
   ],
 )
@@ -280,6 +284,7 @@ export const carts = pgTable(
     index('carts_updated_idx').on(t.updatedAt),
     index('carts_user_idx').on(t.userId),
     index('carts_order_idx').on(t.orderId),
+    index('carts_created_idx').on(t.createdAt),
   ],
 )
 
@@ -379,6 +384,7 @@ export const refunds = pgTable(
   },
   (t) => [
     index('refunds_order_idx').on(t.orderId),
+    index('refunds_processed_idx').on(t.processedAt),
     check('refunds_amount_positive', sql`${t.amount} > 0`),
   ],
 )

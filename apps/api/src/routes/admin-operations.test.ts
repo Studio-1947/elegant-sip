@@ -302,7 +302,12 @@ describe('customers, staff access, reports and inboxes', () => {
     expect(report.orders).toBeGreaterThanOrEqual(placed.length)
     expect(report.gross).toBeGreaterThan(0)
     expect(report.byDay).toHaveLength(30)
-    expect(report.topProducts.map((p: { productSlug: string }) => p.productSlug)).toContain(SLUG)
+    // Top products is capped at 10, so in a database holding other sales (the local demo seed)
+    // this test's small order can rank below the cut. Only an unfilled list must include it.
+    const slugs = report.topProducts.map((p: { productSlug: string }) => p.productSlug)
+    if (slugs.length < 10) expect(slugs).toContain(SLUG)
+    const revenues = report.topProducts.map((p: { revenue: number }) => p.revenue)
+    expect(revenues).toEqual([...revenues].sort((a, b) => b - a))
     expect(report.gst.invoices).toBeGreaterThanOrEqual(1)
     expect((await get('/v1/admin/reports/sales?from=2026-02-01&to=2026-01-01')).statusCode).toBe(400)
   })
