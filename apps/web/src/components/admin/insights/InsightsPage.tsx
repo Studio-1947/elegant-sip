@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { errorText } from '../adminUi'
 import { useFeedback } from '../ui/Feedback'
 import { Spinner } from '../ui/controls'
-import { insightsApi, type ExceptionSection, type FilterOptions, type InsightsFilters, type InsightsCustomers, type InsightsOverview, type InsightsProducts, type InsightsSources } from './api'
+import { insightsApi, type ExceptionSection, type FilterOptions, type InsightsFilters, type InsightsCustomers, type InsightsGeography, type InsightsOverview, type InsightsProducts, type InsightsSources } from './api'
 import FilterBar from './FilterBar'
 import Overview from './Overview'
 import Products from './Products'
 import Customers from './Customers'
 import Sources from './Sources'
+import Geography from './Geography'
 import { Segmented } from './ui'
 import { useInsightsUrl, type InsightsView } from './useInsightsUrl'
 
@@ -23,15 +24,18 @@ const VIEW_OPTIONS: { value: InsightsView; label: string }[] = [
   { value: 'products', label: 'Products' },
   { value: 'customers', label: 'Customers' },
   { value: 'sources', label: 'Sources' },
+  { value: 'geography', label: 'Geography' },
 ]
 
 type Loaded = { view: 'overview'; data: InsightsOverview } | { view: 'products'; data: InsightsProducts } | { view: 'customers'; data: InsightsCustomers }
   | { view: 'sources'; data: InsightsSources }
+  | { view: 'geography'; data: InsightsGeography }
 
 function load(view: InsightsView, f: InsightsFilters): Promise<Loaded> {
   if (view === 'products') return insightsApi.products(f).then((data) => ({ view, data }))
   if (view === 'customers') return insightsApi.customers(f).then((data) => ({ view, data }))
   if (view === 'sources') return insightsApi.sources(f).then((data) => ({ view, data }))
+  if (view === 'geography') return insightsApi.geography(f).then((data) => ({ view, data }))
   return insightsApi.overview(f).then((data) => ({ view, data }))
 }
 
@@ -93,6 +97,7 @@ export default function InsightsPage({ onOpen }: { onOpen: (section: ExceptionSe
           {shown.view === 'products' && <Products data={shown.data} filters={filters} onFilter={update} />}
           {shown.view === 'customers' && <Customers data={shown.data} filtered={filtered} />}
           {shown.view === 'sources' && <Sources data={shown.data} filters={filters} onFilter={update} />}
+          {shown.view === 'geography' && <Geography data={shown.data} filters={filters} onFilter={update} />}
         </div>
       ) : (
         <div className="grid place-items-center py-24 text-[#4a7333]">

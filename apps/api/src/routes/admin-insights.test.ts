@@ -40,7 +40,7 @@ interface Line {
 }
 
 /** One paid order at an exact instant. */
-async function order(paidAt: string, opts: { total: number; lines: Line[]; status?: 'paid' | 'cancelled' | 'delivered'; state?: string | null; attribution?: object | null; email?: string }) {
+async function order(paidAt: string, opts: { total: number; lines: Line[]; status?: 'paid' | 'cancelled' | 'delivered'; state?: string | null; attribution?: object | null; email?: string; city?: string; postal?: string }) {
   n += 1
   const [row] = await db
     .insert(orders)
@@ -50,8 +50,8 @@ async function order(paidAt: string, opts: { total: number; lines: Line[]; statu
       status: opts.status ?? 'paid',
       shippingName: 'Test Buyer',
       shippingLine1: '1 Tea Lane',
-      shippingCity: 'Darjeeling',
-      shippingPostalCode: '734101',
+      shippingCity: opts.city ?? 'Darjeeling',
+      shippingPostalCode: opts.postal ?? '734101',
       shippingState: opts.state === undefined ? 'West Bengal' : opts.state,
       subtotal: opts.total,
       shippingMethod: 'standard',
@@ -136,6 +136,9 @@ beforeAll(async () => {
     ['pinterest', 20000],
     ['reddit', 5000],
   ] as const
+  // February 2004, for places: one town typed two ways, one pincode with and without a space.
+  await order('2004-02-10T12:00:00+05:30', { total: 15000, lines: [{ slug: flush, quantity: 1, unitPrice: 15000 }], city: '  kalimpong ', postal: '734 301' })
+  await order('2004-02-11T12:00:00+05:30', { total: 25000, lines: [{ slug: flush, quantity: 1, unitPrice: 25000 }], city: 'KALIMPONG', postal: '734301' })
   for (const [source, total] of may) {
     await order('2003-05-10T12:00:00+05:30', { total, lines: [{ slug: flush, quantity: 1, unitPrice: total }], attribution: { source, medium: 'social', campaign: source === 'Insta' ? 'Spring' : null } })
   }
@@ -427,5 +430,57 @@ describe('insights sources', () => {
     const d = await sourcesView('from=2003-05-01&to=2003-05-31&source=INSTA')
     expect(d.sources).toHaveLength(1)
     expect(d.totals).toMatchObject({ orders: 2, revenue: 80000 })
+  })
+})
+
+const geographyView = async (query: string, cookie = admin) => (await app.inject({ method: 'GET', url: `/v1/admin/insights/geography?${query}`, headers: { cookie } })).json()
+
+describe('insights geography', () => {
+  it('is open to managers, closed to customers', async () => {
+    if (!available) return
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/geography', headers: { cookie: customer } })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/geography', headers: { cookie: manager } })).statusCode).toBe(200)
+  })
+
+  it('gives zeros for an empty period', async () => {
+    if (!available) return
+    const d = await geographyView('from=2000-06-01&to=2000-06-30')
+    expect(d.totals).toEqual({ orders: 0, revenue: 0, states: 0, unplacedOrders: 0 })
+    expect(d.states).toEqual([])
+    expect(d.cities).toEqual([])
+    expect(d.pincodes).toEqual([])
+  })
+
+  it('adds up to Overview, naming states officially and keeping unplaced orders visible', async () => {
+    if (!available) return
+    const d = await geographyView('from=2001-03-01&to=2001-03-31')
+    const o = await overview('from=2001-03-01&to=2001-03-31')
+    expect(d.totals).toEqual({ orders: o.current.orders, revenue: o.current.gross, states: 2, unplacedOrders: 1 })
+    const by = (state: string) => d.states.find((s: { state: string }) => s.state === state)
+    expect(by('Odisha')).toMatchObject({ orders: 1, revenue: 20000, customers: 1 })
+    expect(by('Not given')).toMatchObject({ orders: 1, revenue: 30000 })
+    expect(by('West Bengal')).toMatchObject({ orders: 1, revenue: 10000, previousOrders: 0 })
+    expect((await geographyView('from=2001-02-01&to=2001-02-28')).totals).toMatchObject({ states: 0, unplacedOrders: 1 })
+  })
+
+  it('keeps a city name apart across states, and groups one pincode', async () => {
+    if (!available) return
+    const d = await geographyView('from=2001-03-01&to=2001-03-31')
+    expect(d.cities.map((c: { city: string; state: string }) => `${c.city}/${c.state}`).sort()).toEqual(['Darjeeling/Not given', 'Darjeeling/Odisha', 'Darjeeling/West Bengal'])
+    expect(d.pincodes).toEqual([expect.objectContaining({ pincode: '734101', city: 'Darjeeling', orders: 3, revenue: 60000 })])
+  })
+
+  it('matches a city without case or spaces, and a pincode without its space', async () => {
+    if (!available) return
+    const d = await geographyView('from=2004-02-01&to=2004-02-29')
+    expect(d.cities).toEqual([expect.objectContaining({ city: 'Kalimpong', state: 'West Bengal', orders: 2, revenue: 40000, averageOrder: 20000 })])
+    expect(d.pincodes).toEqual([expect.objectContaining({ pincode: '734301', orders: 2 })])
+  })
+
+  it('filters by state', async () => {
+    if (!available) return
+    const d = await geographyView('from=2001-03-01&to=2001-03-31&state=Odisha')
+    expect(d.states.map((s: { state: string }) => s.state)).toEqual(['Odisha'])
+    expect(d.cities).toHaveLength(1)
   })
 })

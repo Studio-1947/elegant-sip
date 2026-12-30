@@ -10,6 +10,7 @@ import { SMALL_SAMPLE, insightsQuerySchema, periods, sourceKeySql, sourceLabelSq
 import { dailySeries, demoOrderCount, exceptions, funnel, headline, isSmallSample } from '../lib/insights/overview.js'
 import { MOMENTUM_SMALL_BASE, STOCK_WINDOW_DAYS, productInsights } from '../lib/insights/products.js'
 import { getStoreSettings } from '../lib/settings.js'
+import { TOP_PLACES, geographyInsights } from '../lib/insights/geography.js'
 import { CHART_SOURCES, DIRECT_KEY, OTHER_KEY, sourceInsights } from '../lib/insights/sources.js'
 import { SECOND_ORDER_BUCKETS, TOP_CUSTOMERS, customerMix, secondOrders, topCustomers } from '../lib/insights/customers.js'
 
@@ -371,6 +372,62 @@ export const adminInsightRoutes: FastifyPluginAsyncZod = async (app) => {
         previousPeriod: describe(previous),
         ...data,
         meta: { demoOrders: demo, smallSample: isSmallSample(data.totals.orders), smallSampleBelow: SMALL_SAMPLE, directKey: DIRECT_KEY, otherKey: OTHER_KEY },
+      }
+    },
+  )
+
+  app.get(
+    '/admin/insights/geography',
+    {
+      config: { permission: 'insights.view' },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Insights: orders and revenue by state, city and pincode',
+        description: [
+          'Paid orders as in Overview, by shipping address, so states add up to Overview revenue.',
+          'State is the official name matched from what was typed, or "Not given" / "Not recognised". Cities are matched without case or extra spaces and kept apart by state. Pincodes have spaces removed.',
+          `Top ${TOP_PLACES} cities and pincodes by revenue.`,
+        ].join('\n'),
+        querystring: insightsQuerySchema,
+        response: {
+          200: z.object({
+            period: periodSchema,
+            previousPeriod: periodSchema,
+            totals: z.object({
+              orders: z.number().int(),
+              revenue: paiseSchema,
+              states: z.number().int().describe('Recognised states and union territories with orders'),
+              unplacedOrders: z.number().int().describe('Orders whose state was not given or not recognised'),
+            }),
+            states: z.array(
+              z.object({
+                state: z.string(),
+                orders: z.number().int(),
+                revenue: paiseSchema,
+                customers: z.number().int(),
+                averageOrder: paiseSchema,
+                previousOrders: z.number().int(),
+                previousRevenue: paiseSchema,
+              }),
+            ),
+            cities: z.array(z.object({ city: z.string(), state: z.string(), orders: z.number().int(), revenue: paiseSchema, customers: z.number().int(), averageOrder: paiseSchema })),
+            pincodes: z.array(z.object({ pincode: z.string(), state: z.string(), orders: z.number().int(), revenue: paiseSchema, customers: z.number().int(), averageOrder: paiseSchema, city: z.string() })),
+            meta: metaSchema,
+          }),
+          400: problemSchema,
+        },
+      },
+    },
+    async (request) => {
+      const query = request.query
+      const { current, previous } = periods(query)
+      const [data, demo] = await Promise.all([geographyInsights(current, previous, query), demoOrderCount()])
+      const describe = (p: typeof current) => ({ from: p.from, to: p.to, days: p.days })
+      return {
+        period: describe(current),
+        previousPeriod: describe(previous),
+        ...data,
+        meta: { demoOrders: demo, smallSample: isSmallSample(data.totals.orders), smallSampleBelow: SMALL_SAMPLE },
       }
     },
   )

@@ -148,6 +148,24 @@ export interface InsightsSources {
   meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number; directKey: string; otherKey: string }
 }
 
+export interface PlaceRow {
+  state: string
+  orders: number
+  revenue: number
+  customers: number
+  averageOrder: number
+}
+
+export interface InsightsGeography {
+  period: { from: string; to: string; days: number }
+  previousPeriod: { from: string; to: string; days: number }
+  totals: { orders: number; revenue: number; states: number; unplacedOrders: number }
+  states: (PlaceRow & { previousOrders: number; previousRevenue: number })[]
+  cities: (PlaceRow & { city: string })[]
+  pincodes: (PlaceRow & { pincode: string; city: string })[]
+  meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number }
+}
+
 const qs = (f: InsightsFilters) => {
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(f)) if (v) params.set(k, v)
@@ -160,4 +178,5 @@ export const insightsApi = {
   products: (f: InsightsFilters) => request<InsightsProducts>(`/v1/admin/insights/products?${qs(f)}`),
   customers: (f: InsightsFilters) => request<InsightsCustomers>(`/v1/admin/insights/customers?${qs(f)}`),
   sources: (f: InsightsFilters) => request<InsightsSources>(`/v1/admin/insights/sources?${qs(f)}`),
+  geography: (f: InsightsFilters) => request<InsightsGeography>(`/v1/admin/insights/geography?${qs(f)}`),
 }
