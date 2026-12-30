@@ -76,21 +76,23 @@ function stateOf(el: Element): IndianState | null {
   return null
 }
 
-/** Reads the outline once per page load; anything that is not an SVG (a missing file served as the app page) counts as missing. */
+/** The outline in a map file; anything that is not an SVG (a missing file served as the app page) counts as missing. */
+export function parseOutline(text: string): Loaded {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
+  const root = doc.documentElement
+  if (!text || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return { status: 'missing' }
+  const width = parseFloat(root.getAttribute('width') ?? '')
+  const height = parseFloat(root.getAttribute('height') ?? '')
+  const viewBox = root.getAttribute('viewBox') ?? (width && height ? `0 0 ${width} ${height}` : '0 0 1000 1000')
+  const regions = [...doc.querySelectorAll('path')].map((p) => ({ state: stateOf(p), d: p.getAttribute('d') ?? '' })).filter((r) => r.d)
+  return regions.length ? { status: 'ready', outline: { viewBox, regions } } : { status: 'missing' }
+}
+
+/** Reads the outline once per page load. */
 let pending: Promise<Loaded> | null = null
 function loadOutline(): Promise<Loaded> {
   pending ??= fetch(MAP_URL)
-    .then(async (res) => {
-      const text = res.ok ? await res.text() : ''
-      const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
-      const root = doc.documentElement
-      if (!text || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return { status: 'missing' } as const
-      const width = parseFloat(root.getAttribute('width') ?? '')
-      const height = parseFloat(root.getAttribute('height') ?? '')
-      const viewBox = root.getAttribute('viewBox') ?? (width && height ? `0 0 ${width} ${height}` : '0 0 1000 1000')
-      const regions = [...doc.querySelectorAll('path')].map((p) => ({ state: stateOf(p), d: p.getAttribute('d') ?? '' })).filter((r) => r.d)
-      return regions.length ? ({ status: 'ready', outline: { viewBox, regions } } as const) : ({ status: 'missing' } as const)
-    })
+    .then(async (res) => parseOutline(res.ok ? await res.text() : ''))
     .catch(() => ({ status: 'missing' }) as const)
   return pending
 }
