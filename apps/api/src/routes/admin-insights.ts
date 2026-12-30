@@ -7,9 +7,10 @@ import { products } from '../db/schema.js'
 import { orders } from '../db/schema-commerce.js'
 import { activeStaffRole } from '../lib/staff.js'
 import { SMALL_SAMPLE, insightsQuerySchema, periods, sourceKeySql, sourceLabelSql, stateSql } from '../lib/insights/metrics.js'
-import { dailySeries, demoOrderCount, exceptions, funnel, headline, isSmallSample } from '../lib/insights/overview.js'
+import { dailySeries, demoCartCount, demoOrderCount, exceptions, funnel, headline, isSmallSample } from '../lib/insights/overview.js'
 import { MOMENTUM_SMALL_BASE, STOCK_WINDOW_DAYS, productInsights } from '../lib/insights/products.js'
 import { getStoreSettings } from '../lib/settings.js'
+import { TOP_TEAS, cartInsights } from '../lib/insights/carts.js'
 import { TOP_PLACES, geographyInsights } from '../lib/insights/geography.js'
 import { CHART_SOURCES, DIRECT_KEY, OTHER_KEY, sourceInsights } from '../lib/insights/sources.js'
 import { SECOND_ORDER_BUCKETS, TOP_CUSTOMERS, customerMix, secondOrders, topCustomers } from '../lib/insights/customers.js'
@@ -428,6 +429,80 @@ export const adminInsightRoutes: FastifyPluginAsyncZod = async (app) => {
         previousPeriod: describe(previous),
         ...data,
         meta: { demoOrders: demo, smallSample: isSmallSample(data.totals.orders), smallSampleBelow: SMALL_SAMPLE },
+      }
+    },
+  )
+
+  app.get(
+    '/admin/insights/carts',
+    {
+      config: { permission: 'insights.view' },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Insights: carts left behind, where in checkout, and which teas',
+        description: [
+          'Carts with something in them (or that became an order) started in the period, within the 90 days carts are kept; the same carts as the Overview funnel.',
+          'Status follows the Carts tab: abandoned after an hour untouched without an order; payment abandoned when it became an order never paid. Value is the cart subtotal at its last sync.',
+          `Carts carry no source or address, so the filters do not apply. \`previous\` is null when carts for it are no longer kept. Top ${TOP_TEAS} teas by carts left behind.`,
+        ].join('\n'),
+        querystring: insightsQuerySchema,
+        response: {
+          200: z.object({
+            period: periodSchema,
+            previousPeriod: periodSchema,
+            window: z.object({
+              keptSince: z.string().describe('India day of the oldest cart still kept'),
+              clipped: z.boolean().describe('The period starts before keptSince'),
+              beforeKept: z.boolean().describe('The whole period is before keptSince'),
+              keptDays: z.number().int(),
+              abandonedAfterMinutes: z.number().int(),
+            }),
+            current: z.object({
+              carts: z.number().int(),
+              checkout: z.number().int().describe('Reached checkout'),
+              ordered: z.number().int().describe('Became an order, paid or not'),
+              paid: z.number().int(),
+              active: z.number().int().describe('Still in use: touched in the last hour, or awaiting payment'),
+              leftBeforeCheckout: z.number().int(),
+              leftAtCheckout: z.number().int(),
+              leftAtPayment: z.number().int().describe('Became an order that was never paid'),
+              leftBehind: z.number().int(),
+              leftBehindValue: paiseSchema,
+              signedInLeftBehind: z.number().int().describe('Left behind by a signed-in shopper'),
+              paidValue: paiseSchema,
+              clipped: z.boolean(),
+            }),
+            previous: z.object({
+              carts: z.number().int(),
+              checkout: z.number().int().describe('Reached checkout'),
+              ordered: z.number().int().describe('Became an order, paid or not'),
+              paid: z.number().int(),
+              active: z.number().int().describe('Still in use: touched in the last hour, or awaiting payment'),
+              leftBeforeCheckout: z.number().int(),
+              leftAtCheckout: z.number().int(),
+              leftAtPayment: z.number().int().describe('Became an order that was never paid'),
+              leftBehind: z.number().int(),
+              leftBehindValue: paiseSchema,
+              signedInLeftBehind: z.number().int().describe('Left behind by a signed-in shopper'),
+              paidValue: paiseSchema,
+              clipped: z.boolean(),
+            }).nullable(),
+            teas: z.array(z.object({ slug: z.string(), name: z.string(), carts: z.number().int(), units: z.number().int(), value: paiseSchema })),
+            meta: z.object({ demoCarts: z.number().int(), smallSample: z.boolean(), smallSampleBelow: z.number().int() }),
+          }),
+          400: problemSchema,
+        },
+      },
+    },
+    async (request) => {
+      const { current, previous } = periods(request.query)
+      const [data, demo] = await Promise.all([cartInsights(current, previous), demoCartCount()])
+      const describe = (p: typeof current) => ({ from: p.from, to: p.to, days: p.days })
+      return {
+        period: describe(current),
+        previousPeriod: describe(previous),
+        ...data,
+        meta: { demoCarts: demo, smallSample: isSmallSample(data.current.carts), smallSampleBelow: SMALL_SAMPLE },
       }
     },
   )

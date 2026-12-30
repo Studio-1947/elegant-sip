@@ -166,6 +166,35 @@ export interface InsightsGeography {
   meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number }
 }
 
+export interface CartSummary {
+  carts: number
+  checkout: number
+  ordered: number
+  paid: number
+  active: number
+  leftBeforeCheckout: number
+  leftAtCheckout: number
+  leftAtPayment: number
+  leftBehind: number
+  leftBehindValue: number
+  signedInLeftBehind: number
+  paidValue: number
+  clipped: boolean
+}
+
+export interface InsightsCarts {
+  period: { from: string; to: string; days: number }
+  previousPeriod: { from: string; to: string; days: number }
+  window: { keptSince: string; clipped: boolean; beforeKept: boolean; keptDays: number; abandonedAfterMinutes: number }
+  current: CartSummary
+  previous: CartSummary | null
+  teas: { slug: string; name: string; carts: number; units: number; value: number }[]
+  meta: { demoCarts: number; smallSample: boolean; smallSampleBelow: number }
+}
+
+/** Admin sections Insights can send staff to. */
+export type OpenTarget = ExceptionSection | 'carts'
+
 const qs = (f: InsightsFilters) => {
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(f)) if (v) params.set(k, v)
@@ -179,4 +208,5 @@ export const insightsApi = {
   customers: (f: InsightsFilters) => request<InsightsCustomers>(`/v1/admin/insights/customers?${qs(f)}`),
   sources: (f: InsightsFilters) => request<InsightsSources>(`/v1/admin/insights/sources?${qs(f)}`),
   geography: (f: InsightsFilters) => request<InsightsGeography>(`/v1/admin/insights/geography?${qs(f)}`),
+  carts: (f: InsightsFilters) => request<InsightsCarts>(`/v1/admin/insights/carts?${qs(f)}`),
 }

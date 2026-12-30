@@ -4,8 +4,9 @@ import { productVariants, products } from '../../db/schema.js'
 import { carts, emailOutbox, orderItems, orders, refunds, returnRequests, shipments } from '../../db/schema-commerce.js'
 import { CART_RETENTION_DAYS, cartStatusSql } from '../../routes/carts.js'
 import { getStoreSettings } from '../settings.js'
+import { cartWindow, cartsStarted } from './carts.js'
+import { DEMO_CART_PREFIX } from '../../db/seed-demo-guard.js'
 import {
-  DAY_MS,
   SMALL_SAMPLE,
   averageOf,
   daysOf,
@@ -91,10 +92,8 @@ export async function dailySeries(p: Period, query: InsightsQuery) {
  * far they got. Carts carry no source or address, so the filters do not apply.
  */
 export async function funnel(p: Period, now = new Date()) {
-  const keptFrom = new Date(now.getTime() - CART_RETENTION_DAYS * DAY_MS)
-  const from = p.start > keptFrom ? p.start : keptFrom
-  const clipped = p.start < keptFrom
-  if (from >= p.end) return { carts: 0, checkout: 0, ordered: 0, paid: 0, delivered: 0, abandoned: 0, clipped, keptDays: CART_RETENTION_DAYS }
+  const { from, clipped, empty } = cartWindow(p, now)
+  if (empty) return { carts: 0, checkout: 0, ordered: 0, paid: 0, delivered: 0, abandoned: 0, clipped, keptDays: CART_RETENTION_DAYS }
   const [row] = await db
     .select({
       carts: int(sql`count(*)`),
@@ -106,7 +105,7 @@ export async function funnel(p: Period, now = new Date()) {
     })
     .from(carts)
     .leftJoin(orders, eq(carts.orderId, orders.id))
-    .where(and(sql`(${carts.itemCount} > 0 or ${carts.orderId} is not null)`, gte(carts.createdAt, from), lt(carts.createdAt, p.end)))
+    .where(cartsStarted(from, p.end))
   return { ...row, clipped, keptDays: CART_RETENTION_DAYS }
 }
 
@@ -165,6 +164,12 @@ export async function exceptions(options: { includeOutbox: boolean }, now = new 
 /** Demo orders from the local seed (never in production). */
 export async function demoOrderCount() {
   const [row] = await db.select({ n: int(sql`count(*)`) }).from(orders).where(sql`${orders.number} like 'DEMO-%'`)
+  return row.n
+}
+
+/** Carts written by the local demo seed (their ids carry its prefix). */
+export async function demoCartCount() {
+  const [row] = await db.select({ n: int(sql`count(*)`) }).from(carts).where(sql`${carts.id}::text like ${`${DEMO_CART_PREFIX}%`}`)
   return row.n
 }
 

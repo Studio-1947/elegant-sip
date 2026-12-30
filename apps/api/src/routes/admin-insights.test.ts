@@ -484,3 +484,22 @@ describe('insights geography', () => {
     expect(d.cities).toHaveLength(1)
   })
 })
+
+describe('insights carts', () => {
+  const cartsView = async (query: string, cookie = admin) => app.inject({ method: 'GET', url: `/v1/admin/insights/carts?${query}`, headers: { cookie } })
+
+  it('is open to managers, closed to customers', async () => {
+    if (!available) return
+    expect((await cartsView('', customer)).statusCode).toBe(403)
+    expect((await cartsView('', manager)).statusCode).toBe(200)
+  })
+
+  it('says when a period is older than the carts kept, with zeros and no comparison', async () => {
+    if (!available) return
+    const d = (await cartsView('from=2001-03-01&to=2001-03-31')).json()
+    expect(d.window).toMatchObject({ clipped: true, beforeKept: true, keptDays: 90, abandonedAfterMinutes: 60 })
+    expect(d.current.carts).toBe(0)
+    expect(d.previous).toBeNull()
+    expect(d.teas).toEqual([])
+  })
+})
