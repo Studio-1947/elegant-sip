@@ -5,6 +5,8 @@ import { formatDayMonth } from './dates'
 export const SHIPMENT_LABELS: Record<string, string> = {
   awb_assigned: 'Preparing to ship',
   pickup_scheduled: 'Awaiting courier pickup',
+  // Staff rebook with another courier; the customer only needs to know it has not left yet.
+  pickup_failed: 'Awaiting courier pickup',
   in_transit: 'In transit',
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',

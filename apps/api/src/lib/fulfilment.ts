@@ -34,6 +34,7 @@ export type ShipmentStatus =
   | 'created'
   | 'awb_assigned'
   | 'pickup_scheduled'
+  | 'pickup_failed'
   | 'in_transit'
   | 'out_for_delivery'
   | 'delivered'
@@ -67,6 +68,8 @@ export function normaliseCourierStatus(raw: string | null | undefined): Shipment
   if (/\bCANCELL?ED\b/.test(s)) return 'cancelled'
   if (s === 'DELIVERED') return 'delivered'
   if (s.includes('OUT FOR DELIVERY')) return 'out_for_delivery'
+  // The courier never collected the parcel, so it can still be cancelled and given to another courier.
+  if (/PICKUP (EXCEPTION|ERROR|FAILED|FAILURE)|FAILED PICKUP|NOT PICKED/.test(s)) return 'pickup_failed'
   if (/UNDELIVERED|LOST|DAMAGED|DESTROYED|EXCEPTION|DISPOSED|UNTRACEABLE/.test(s)) return 'exception'
   if (/PICKUP|AWB ASSIGNED|LABEL GENERATED|MANIFEST/.test(s) && !s.includes('PICKED UP')) return 'pickup_scheduled'
   if (/PICKED UP|IN TRANSIT|SHIPPED|REACHED|DESTINATION|ORIGIN|HUB|DELAYED/.test(s)) return 'in_transit'
@@ -74,10 +77,10 @@ export function normaliseCourierStatus(raw: string | null | undefined): Shipment
 }
 
 const IN_MOTION: ShipmentStatus[] = ['in_transit', 'out_for_delivery', 'delivered']
-/** Booked but not yet with the courier, so it can still be cancelled there. */
-const BEFORE_PICKUP: ShipmentStatus[] = ['created', 'awb_assigned', 'pickup_scheduled']
+/** Booked but not yet with the courier, so it can still be cancelled there (and booked with another courier). */
+const BEFORE_PICKUP: ShipmentStatus[] = ['created', 'awb_assigned', 'pickup_scheduled', 'pickup_failed']
 /** Staff are emailed when a parcel first reaches one of these. */
-const NEEDS_ATTENTION: ShipmentStatus[] = ['exception', 'rto']
+const NEEDS_ATTENTION: ShipmentStatus[] = ['pickup_failed', 'exception', 'rto']
 
 /** Forward progress of a healthy parcel. Side states (exception, rto, cancelled) sit outside it. */
 const PROGRESS: ShipmentStatus[] = ['created', 'awb_assigned', 'pickup_scheduled', 'in_transit', 'out_for_delivery', 'delivered']
@@ -90,6 +93,8 @@ const PROGRESS: ShipmentStatus[] = ['created', 'awb_assigned', 'pickup_scheduled
  */
 export function nextShipmentStatus(current: string, reported: ShipmentStatus | null): string {
   if (!reported || current === 'delivered' || current === 'cancelled' || current === 'rto') return current
+  // A late pickup failure never pulls a parcel the courier has collected back to "not picked up".
+  if (reported === 'pickup_failed' && !BEFORE_PICKUP.includes(current as ShipmentStatus)) return current
   const from = PROGRESS.indexOf(current as ShipmentStatus)
   const to = PROGRESS.indexOf(reported)
   if (from !== -1 && to !== -1 && to < from) return current
@@ -646,7 +651,8 @@ export async function cancelShipment(orderNumber: string, log: FastifyBaseLogger
   const order = await loadOrder(orderNumber)
   const row = order.shipment
   if (!row || row.status === 'cancelled') throw ApiError.conflict('no_shipment', 'There is no active shipment to cancel.')
-  if (IN_MOTION.includes(row.status as ShipmentStatus)) {
+  // Only a parcel the courier has not collected can be cancelled (or moved to another courier).
+  if (!BEFORE_PICKUP.includes(row.status as ShipmentStatus)) {
     throw ApiError.conflict('shipment_in_transit', 'The parcel is already with the courier. Cancel it from Shiprocket as a return instead.')
   }
   const lease = await takeLease(row.id)
