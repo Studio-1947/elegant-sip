@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { errorText } from '../adminUi'
 import { useFeedback } from '../ui/Feedback'
 import { Spinner } from '../ui/controls'
-import { insightsApi, type ExceptionSection, type FilterOptions, type InsightsFilters, type InsightsOverview, type InsightsProducts } from './api'
+import { insightsApi, type ExceptionSection, type FilterOptions, type InsightsFilters, type InsightsCustomers, type InsightsOverview, type InsightsProducts } from './api'
 import FilterBar from './FilterBar'
 import Overview from './Overview'
 import Products from './Products'
+import Customers from './Customers'
 import { Segmented } from './ui'
 import { useInsightsUrl, type InsightsView } from './useInsightsUrl'
 
@@ -19,12 +20,16 @@ import { useInsightsUrl, type InsightsView } from './useInsightsUrl'
 const VIEW_OPTIONS: { value: InsightsView; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'products', label: 'Products' },
+  { value: 'customers', label: 'Customers' },
 ]
 
-type Loaded = { view: 'overview'; data: InsightsOverview } | { view: 'products'; data: InsightsProducts }
+type Loaded = { view: 'overview'; data: InsightsOverview } | { view: 'products'; data: InsightsProducts } | { view: 'customers'; data: InsightsCustomers }
 
-const load = (view: InsightsView, f: InsightsFilters): Promise<Loaded> =>
-  view === 'products' ? insightsApi.products(f).then((data) => ({ view, data })) : insightsApi.overview(f).then((data) => ({ view: 'overview', data }))
+function load(view: InsightsView, f: InsightsFilters): Promise<Loaded> {
+  if (view === 'products') return insightsApi.products(f).then((data) => ({ view, data }))
+  if (view === 'customers') return insightsApi.customers(f).then((data) => ({ view, data }))
+  return insightsApi.overview(f).then((data) => ({ view, data }))
+}
 
 export default function InsightsPage({ onOpen }: { onOpen: (section: ExceptionSection, orderStatus?: 'paid' | 'shipped' | 'cancelled') => void }) {
   const { toast } = useFeedback()
@@ -80,7 +85,9 @@ export default function InsightsPage({ onOpen }: { onOpen: (section: ExceptionSe
         </div>
       ) : shown ? (
         <div className={`transition-opacity ${stale ? 'opacity-50' : ''}`} aria-busy={Boolean(stale)}>
-          {shown.view === 'overview' ? <Overview data={shown.data} filtered={filtered} onOpen={onOpen} /> : <Products data={shown.data} filters={filters} onFilter={update} />}
+          {shown.view === 'overview' && <Overview data={shown.data} filtered={filtered} onOpen={onOpen} />}
+          {shown.view === 'products' && <Products data={shown.data} filters={filters} onFilter={update} />}
+          {shown.view === 'customers' && <Customers data={shown.data} filtered={filtered} />}
         </div>
       ) : (
         <div className="grid place-items-center py-24 text-[#4a7333]">

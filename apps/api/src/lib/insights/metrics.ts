@@ -21,6 +21,8 @@ import { ApiError } from '../problem.js'
  *                   category's lines when a category filter is on)
  *  Cancelled after  paid orders since cancelled (`cancelled`, or `refunded`
  *  payment          with cancelled_at)
+ *  Customer         lower(btrim(email)): a guest and an account with the same
+ *                   address are one customer
  *  Source           utm source, else the ad clicked (meta → facebook,
  *                   google), else the referring site, else "Direct or unknown"
  *  State            the shipping state matched to its official name; anything
@@ -109,6 +111,11 @@ export const mediumSql = sql<string | null>`coalesce(
        when ${attr('referrer')} is not null and ${attr('source')} is null then 'referral' end
 )`
 export const campaignSql = sql<string | null>`${attr('campaign')}`
+
+/* ── Customer ──────────────────────────────────────────────────────────── */
+
+/** Who placed an order. Matches the orders_email_normalised_idx expression, so lookups use it. */
+export const customerKeySql = sql<string>`lower(btrim(${orders.email}))`
 
 /* ── State ───────────────────────────────────────────────────────────────── */
 

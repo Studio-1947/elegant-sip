@@ -9,7 +9,7 @@ import type { InsightsFilters } from './api'
  * history entry per click.
  */
 
-export const VIEWS = ['overview', 'products'] as const
+export const VIEWS = ['overview', 'products', 'customers'] as const
 export type InsightsView = (typeof VIEWS)[number]
 
 export interface InsightsUrlState extends InsightsFilters {

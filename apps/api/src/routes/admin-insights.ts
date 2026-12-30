@@ -10,6 +10,7 @@ import { SMALL_SAMPLE, insightsQuerySchema, periods, sourceKeySql, sourceLabelSq
 import { dailySeries, demoOrderCount, exceptions, funnel, headline, isSmallSample } from '../lib/insights/overview.js'
 import { MOMENTUM_SMALL_BASE, STOCK_WINDOW_DAYS, productInsights } from '../lib/insights/products.js'
 import { getStoreSettings } from '../lib/settings.js'
+import { SECOND_ORDER_BUCKETS, TOP_CUSTOMERS, customerMix, secondOrders, topCustomers } from '../lib/insights/customers.js'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Admin Insights. Every figure is aggregated here in SQL; no order rows go
@@ -65,6 +66,19 @@ const productRowSchema = z.object({
   daysLeft: z.number().int().nullable().describe('Days until the first pack runs out at the last 30 days\' rate'),
   soldOutPacks: z.number().int(),
   variants: z.array(productVariantSchema),
+})
+
+const customerMixSchema = z.object({
+  customers: z.number().int(),
+  newCustomers: z.number().int().describe('First paid order ever falls in the period'),
+  returningCustomers: z.number().int().describe('First paid order was before the period'),
+  accounts: z.number().int(),
+  guests: z.number().int(),
+  orderedAgain: z.number().int().describe('Customers with a repeat order in the period'),
+  firstOrders: z.number().int(),
+  firstOrderRevenue: paiseSchema,
+  repeatOrders: z.number().int(),
+  repeatOrderRevenue: paiseSchema,
 })
 
 export const adminInsightRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -214,6 +228,75 @@ export const adminInsightRoutes: FastifyPluginAsyncZod = async (app) => {
           stockWindowDays: STOCK_WINDOW_DAYS,
           lowStockThreshold: settings.lowStockThreshold,
         },
+      }
+    },
+  )
+
+  app.get(
+    '/admin/insights/customers',
+    {
+      config: { permission: 'insights.view' },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Insights: new and returning customers, time to a second order, top customers',
+        description: [
+          'A customer is a normalised email, so guest and account orders from one address are one customer. A first order is the first paid order ever; later ones are repeat orders.',
+          `Second orders: days from the first paid order to the second, for second orders in the period, bucketed by upper bound in days (${SECOND_ORDER_BUCKETS.join(', ')}, then open).`,
+          `Top ${TOP_CUSTOMERS} customers by what they paid in the period. Emails and phones are masked unless the caller may see customer contacts (insights.customerContact).`,
+        ].join('\n'),
+        querystring: insightsQuerySchema,
+        response: {
+          200: z.object({
+            period: periodSchema,
+            previousPeriod: periodSchema,
+            current: customerMixSchema,
+            previous: customerMixSchema,
+            secondOrders: z.object({
+              customers: z.number().int(),
+              medianDays: z.number().int().nullable(),
+              buckets: z.array(z.object({ upToDays: z.number().int().nullable(), customers: z.number().int() })),
+            }),
+            topCustomers: z.array(
+              z.object({
+                name: z.string(),
+                email: z.string(),
+                phone: z.string().nullable(),
+                state: z.string(),
+                account: z.boolean(),
+                orders: z.number().int(),
+                revenue: paiseSchema,
+                ordersEver: z.number().int(),
+                firstOrderDay: z.string(),
+                lastOrderDay: z.string(),
+              }),
+            ),
+            meta: metaSchema.extend({ contactsMasked: z.boolean() }),
+          }),
+          400: problemSchema,
+        },
+      },
+    },
+    async (request) => {
+      const query = request.query
+      const { current, previous } = periods(query)
+      const role = await activeStaffRole(request.session!.userId)
+      const showContacts = can(role, 'insights.customerContact')
+      const [now, before, gaps, top, demo] = await Promise.all([
+        customerMix(current, query),
+        customerMix(previous, query),
+        secondOrders(current, query),
+        topCustomers(current, query, showContacts),
+        demoOrderCount(),
+      ])
+      const describe = (p: typeof current) => ({ from: p.from, to: p.to, days: p.days })
+      return {
+        period: describe(current),
+        previousPeriod: describe(previous),
+        current: now,
+        previous: before,
+        secondOrders: gaps,
+        topCustomers: top,
+        meta: { demoOrders: demo, smallSample: isSmallSample(now.customers), smallSampleBelow: SMALL_SAMPLE, contactsMasked: !showContacts },
       }
     },
   )

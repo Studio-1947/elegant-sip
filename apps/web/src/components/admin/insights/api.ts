@@ -91,6 +91,42 @@ export interface InsightsProducts {
   meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number; momentumSmallBase: number; stockWindowDays: number; lowStockThreshold: number }
 }
 
+export interface CustomerMix {
+  customers: number
+  newCustomers: number
+  returningCustomers: number
+  accounts: number
+  guests: number
+  orderedAgain: number
+  firstOrders: number
+  firstOrderRevenue: number
+  repeatOrders: number
+  repeatOrderRevenue: number
+}
+
+export interface TopCustomer {
+  name: string
+  email: string
+  phone: string | null
+  state: string
+  account: boolean
+  orders: number
+  revenue: number
+  ordersEver: number
+  firstOrderDay: string
+  lastOrderDay: string
+}
+
+export interface InsightsCustomers {
+  period: { from: string; to: string; days: number }
+  previousPeriod: { from: string; to: string; days: number }
+  current: CustomerMix
+  previous: CustomerMix
+  secondOrders: { customers: number; medianDays: number | null; buckets: { upToDays: number | null; customers: number }[] }
+  topCustomers: TopCustomer[]
+  meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number; contactsMasked: boolean }
+}
+
 const qs = (f: InsightsFilters) => {
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(f)) if (v) params.set(k, v)
@@ -101,4 +137,5 @@ export const insightsApi = {
   filters: () => request<FilterOptions>('/v1/admin/insights/filters'),
   overview: (f: InsightsFilters) => request<InsightsOverview>(`/v1/admin/insights/overview?${qs(f)}`),
   products: (f: InsightsFilters) => request<InsightsProducts>(`/v1/admin/insights/products?${qs(f)}`),
+  customers: (f: InsightsFilters) => request<InsightsCustomers>(`/v1/admin/insights/customers?${qs(f)}`),
 }

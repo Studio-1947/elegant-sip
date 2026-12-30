@@ -47,3 +47,8 @@ export function shortDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
+
+/** "12 Dec", or "12 Dec 2025" when the year differs from `year` (YYYY). */
+export function dayInYear(day: string, year: string): string {
+  return day.slice(0, 4) === year ? shortDay(day) : `${shortDay(day)} ${day.slice(0, 4)}`
+}

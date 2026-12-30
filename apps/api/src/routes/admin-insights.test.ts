@@ -115,6 +115,16 @@ beforeAll(async () => {
   // May then June: enough units in both for momentum to be read.
   await order('2001-05-15T12:00:00+05:30', { total: 60000, lines: [{ slug: flush, quantity: 6, unitPrice: 10000 }] })
   await order('2001-06-15T12:00:00+05:30', { total: 80000, lines: [{ slug: flush, quantity: 8, unitPrice: 10000 }] })
+  // 2002, for customers. Ann is a guest who comes back in March typing her email differently;
+  // the customer account (signed up above) orders twice in March; Cal orders once; Dee pays at
+  // 00:15 on 1 April India time, still 31 March in UTC.
+  const ann = `${TAG}.ann@example.test`
+  await order('2002-01-10T12:00:00+05:30', { total: 10000, lines: [{ slug: flush, quantity: 1, unitPrice: 10000 }], email: ann })
+  await order('2002-03-05T12:00:00+05:30', { total: 20000, lines: [{ slug: flush, quantity: 2, unitPrice: 10000 }], email: `  ${ann.toUpperCase()} ` })
+  await order('2002-03-10T12:00:00+05:30', { total: 30000, lines: [{ slug: flush, quantity: 3, unitPrice: 10000 }], email: `${TAG}.customer@example.test` })
+  await order('2002-03-12T12:00:00+05:30', { total: 40000, lines: [{ slug: flush, quantity: 4, unitPrice: 10000 }], email: `${TAG}.customer@example.test` })
+  await order('2002-03-20T12:00:00+05:30', { total: 50000, lines: [{ slug: green, quantity: 5, unitPrice: 10000 }], email: `${TAG}.cal@example.test`, attribution: { source: 'Insta' } })
+  await order('2002-04-01T00:15:00+05:30', { total: 60000, lines: [{ slug: flush, quantity: 6, unitPrice: 10000 }], email: `${TAG}.dee@example.test` })
 })
 
 afterAll(async () => {
@@ -274,5 +284,73 @@ describe('insights products', () => {
     expect(greenOnly.products.every((p: P) => p.category === 'Green Tea')).toBe(true)
     expect((await productsView('from=2001-03-01&to=2001-03-31&source=instagram')).totals).toMatchObject({ units: 3, orders: 1 })
     expect((await productsView('from=2001-03-01&to=2001-03-31&state=Odisha')).totals).toMatchObject({ revenue: 20000, orders: 1 })
+  })
+})
+
+const customersView = async (query: string, cookie = admin) => (await app.inject({ method: 'GET', url: `/v1/admin/insights/customers?${query}`, headers: { cookie } })).json()
+
+describe('insights customers', () => {
+  it('is open to managers, closed to customers', async () => {
+    if (!available) return
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/customers', headers: { cookie: customer } })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/customers', headers: { cookie: manager } })).statusCode).toBe(200)
+  })
+
+  it('gives zeros and no median for an empty period', async () => {
+    if (!available) return
+    const d = await customersView('from=2000-06-01&to=2000-06-30')
+    expect(d.current).toEqual({ customers: 0, newCustomers: 0, returningCustomers: 0, accounts: 0, guests: 0, orderedAgain: 0, firstOrders: 0, firstOrderRevenue: 0, repeatOrders: 0, repeatOrderRevenue: 0 })
+    expect(d.secondOrders.medianDays).toBeNull()
+    expect(d.secondOrders.buckets.every((b: { customers: number }) => b.customers === 0)).toBe(true)
+    expect(d.topCustomers).toEqual([])
+  })
+
+  it('counts one customer per normalised email, splitting new from returning and guests from accounts', async () => {
+    if (!available) return
+    const d = await customersView('from=2002-03-01&to=2002-03-31')
+    expect(d.current).toEqual({
+      customers: 3,
+      newCustomers: 2,
+      returningCustomers: 1,
+      accounts: 1,
+      guests: 2,
+      orderedAgain: 2,
+      firstOrders: 2,
+      firstOrderRevenue: 80000,
+      repeatOrders: 2,
+      repeatOrderRevenue: 60000,
+    })
+    expect(d.previous.customers).toBe(0)
+  })
+
+  it('measures the time to a second order', async () => {
+    if (!available) return
+    const { secondOrders } = await customersView('from=2002-03-01&to=2002-03-31')
+    expect(secondOrders.customers).toBe(2)
+    expect(secondOrders.medianDays).toBe(28)
+    const at = (upTo: number) => secondOrders.buckets.find((b: { upToDays: number | null }) => b.upToDays === upTo).customers
+    expect(at(7)).toBe(1)
+    expect(at(56)).toBe(1)
+  })
+
+  it('ranks top customers by what they paid, with contacts only for those allowed', async () => {
+    if (!available) return
+    const full = await customersView('from=2002-03-01&to=2002-03-31')
+    expect(full.meta.contactsMasked).toBe(false)
+    expect(full.topCustomers.map((c: { revenue: number }) => c.revenue)).toEqual([70000, 50000, 20000])
+    expect(full.topCustomers[0]).toMatchObject({ email: `${TAG}.customer@example.test`, account: true, orders: 2, ordersEver: 2, firstOrderDay: '2002-03-10', lastOrderDay: '2002-03-12' })
+    expect(full.topCustomers[2]).toMatchObject({ email: `${TAG}.ann@example.test`, account: false, orders: 1, ordersEver: 2, firstOrderDay: '2002-01-10' })
+
+    const masked = await customersView('from=2002-03-01&to=2002-03-31', manager)
+    expect(masked.meta.contactsMasked).toBe(true)
+    expect(masked.topCustomers[0].email).toBe('i•••@example.test')
+    expect(JSON.stringify(masked)).not.toContain(TAG)
+  })
+
+  it('filters, and places an order paid at 00:15 India time on 1 April in April', async () => {
+    if (!available) return
+    expect((await customersView('from=2002-03-01&to=2002-03-31&source=insta')).current).toMatchObject({ customers: 1, newCustomers: 1, firstOrders: 1 })
+    expect((await customersView('from=2002-04-01&to=2002-04-01')).current).toMatchObject({ customers: 1, newCustomers: 1 })
+    expect((await customersView('from=2002-03-31&to=2002-03-31')).current.customers).toBe(0)
   })
 })
