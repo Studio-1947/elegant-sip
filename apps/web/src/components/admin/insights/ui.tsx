@@ -82,8 +82,18 @@ export function DataNotices({ demoOrders, orders, smallSample, smallSampleBelow,
   )
 }
 
-export function ChangeText({ c, days, goodWhenUp = true }: { c: Change; days: number; goodWhenUp?: boolean }) {
+export function ChangeText({ c, days, goodWhenUp = true, short = false }: { c: Change; days: number; goodWhenUp?: boolean; short?: boolean }) {
   const span = `vs previous ${days} day${days === 1 ? '' : 's'}`
+  if (short) {
+    if (c.kind === 'none') return <span className="text-[#4a584a]">Too few to compare</span>
+    if (c.kind === 'new') return <span className="text-[#4a584a]">New this period</span>
+    if (c.kind === 'flat') return <span className="text-[#4a584a]">About the same</span>
+    return (
+      <b className={`font-semibold ${(c.kind === 'up') === goodWhenUp ? 'text-[#315b26]' : 'text-rose-700'}`}>
+        {c.kind === 'up' ? 'Up' : 'Down'} {c.percent}%
+      </b>
+    )
+  }
   if (c.kind === 'none') return <span className="text-[#4a584a]">Too little to compare {span.replace('vs ', 'with the ')}</span>
   if (c.kind === 'new') return <span className="text-[#4a584a]">None in the previous {days} days</span>
   if (c.kind === 'flat') return <span className="text-[#4a584a]">About the same {span}</span>

@@ -125,6 +125,20 @@ beforeAll(async () => {
   await order('2002-03-12T12:00:00+05:30', { total: 40000, lines: [{ slug: flush, quantity: 4, unitPrice: 10000 }], email: `${TAG}.customer@example.test` })
   await order('2002-03-20T12:00:00+05:30', { total: 50000, lines: [{ slug: green, quantity: 5, unitPrice: 10000 }], email: `${TAG}.cal@example.test`, attribution: { source: 'Insta' } })
   await order('2002-04-01T00:15:00+05:30', { total: 60000, lines: [{ slug: flush, quantity: 6, unitPrice: 10000 }], email: `${TAG}.dee@example.test` })
+  // May 2003, for sources: seven sources, two of them the same name in different case.
+  const may = [
+    ['Insta', 70000],
+    ['INSTA', 10000],
+    ['google', 60000],
+    ['newsletter', 50000],
+    ['whatsapp', 40000],
+    ['youtube', 30000],
+    ['pinterest', 20000],
+    ['reddit', 5000],
+  ] as const
+  for (const [source, total] of may) {
+    await order('2003-05-10T12:00:00+05:30', { total, lines: [{ slug: flush, quantity: 1, unitPrice: total }], attribution: { source, medium: 'social', campaign: source === 'Insta' ? 'Spring' : null } })
+  }
 })
 
 afterAll(async () => {
@@ -352,5 +366,66 @@ describe('insights customers', () => {
     expect((await customersView('from=2002-03-01&to=2002-03-31&source=insta')).current).toMatchObject({ customers: 1, newCustomers: 1, firstOrders: 1 })
     expect((await customersView('from=2002-04-01&to=2002-04-01')).current).toMatchObject({ customers: 1, newCustomers: 1 })
     expect((await customersView('from=2002-03-31&to=2002-03-31')).current.customers).toBe(0)
+  })
+})
+
+const sourcesView = async (query: string, cookie = admin) => (await app.inject({ method: 'GET', url: `/v1/admin/insights/sources?${query}`, headers: { cookie } })).json()
+
+describe('insights sources', () => {
+  it('is open to managers, closed to customers', async () => {
+    if (!available) return
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/sources', headers: { cookie: customer } })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'GET', url: '/v1/admin/insights/sources', headers: { cookie: manager } })).statusCode).toBe(200)
+  })
+
+  it('gives zeros and no series for an empty period', async () => {
+    if (!available) return
+    const d = await sourcesView('from=2000-06-01&to=2000-06-30')
+    expect(d.totals).toMatchObject({ orders: 0, revenue: 0, sources: 0, knownOrders: 0 })
+    expect(d.sources).toEqual([])
+    expect(d.daily.series).toEqual([])
+    expect(d.daily.days).toHaveLength(30)
+  })
+
+  it('adds up to Overview revenue, cancelled-after-payment orders included', async () => {
+    if (!available) return
+    const d = await sourcesView('from=2001-03-01&to=2001-03-31')
+    const o = await overview('from=2001-03-01&to=2001-03-31')
+    expect(d.totals).toMatchObject({ orders: o.current.orders, revenue: o.current.gross, sources: 3, knownOrders: 2, firstOrders: 3 })
+    const by = (key: string) => d.sources.find((s: { key: string }) => s.key === key)
+    expect(by('facebook')).toMatchObject({ orders: 1, revenue: 30000, averageOrder: 30000 })
+    expect(by('instagram')).toMatchObject({ label: 'Instagram', orders: 1, revenue: 20000 })
+    expect(by('direct or unknown')).toMatchObject({ orders: 1, revenue: 10000, previousOrders: 1, previousRevenue: 40000 })
+    expect(d.campaigns.map((c: { source: string; medium: string }) => `${c.source}/${c.medium}`).sort()).toEqual(['Instagram/social', 'facebook/paid'])
+  })
+
+  it('draws each day in India time', async () => {
+    if (!available) return
+    const d = await sourcesView('from=2001-03-01&to=2001-03-31')
+    const insta = d.daily.series.find((s: { key: string }) => s.key === 'instagram')
+    expect(insta.revenue[d.daily.days.indexOf('2001-03-02')]).toBe(20000)
+    const direct = d.daily.series.find((s: { key: string }) => s.key === 'direct or unknown')
+    expect(direct.revenue[d.daily.days.indexOf('2001-03-01')]).toBe(10000)
+  })
+
+  it('groups names without case and folds all but the top five into everything else', async () => {
+    if (!available) return
+    const d = await sourcesView('from=2003-05-01&to=2003-05-31')
+    expect(d.sources[0]).toMatchObject({ key: 'insta', orders: 2, revenue: 80000 })
+    expect(d.totals.sources).toBe(7)
+    expect(d.daily.series.map((s: { key: string }) => s.key)).toEqual(['insta', 'google', 'newsletter', 'whatsapp', 'youtube', '__other'])
+    const other = d.daily.series.at(-1)
+    expect(other.revenue.reduce((a: number, b: number) => a + b, 0)).toBe(25000)
+    const all = d.daily.series.flatMap((s: { revenue: number[] }) => s.revenue).reduce((a: number, b: number) => a + b, 0)
+    expect(all).toBe(d.totals.revenue)
+    // Campaign rows split by campaign within a source.
+    expect(d.campaigns.filter((c: { source: string }) => c.source.toLowerCase() === 'insta')).toHaveLength(2)
+  })
+
+  it('filters by source', async () => {
+    if (!available) return
+    const d = await sourcesView('from=2003-05-01&to=2003-05-31&source=INSTA')
+    expect(d.sources).toHaveLength(1)
+    expect(d.totals).toMatchObject({ orders: 2, revenue: 80000 })
   })
 })

@@ -127,6 +127,27 @@ export interface InsightsCustomers {
   meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number; contactsMasked: boolean }
 }
 
+export interface SourceRow {
+  key: string
+  label: string
+  orders: number
+  revenue: number
+  averageOrder: number
+  firstOrders: number
+  previousOrders: number
+  previousRevenue: number
+}
+
+export interface InsightsSources {
+  period: { from: string; to: string; days: number }
+  previousPeriod: { from: string; to: string; days: number }
+  totals: { orders: number; revenue: number; firstOrders: number; sources: number; knownOrders: number; previousOrders: number; previousRevenue: number }
+  sources: SourceRow[]
+  campaigns: { source: string; medium: string | null; campaign: string | null; orders: number; revenue: number; averageOrder: number; firstOrders: number }[]
+  daily: { days: string[]; series: { key: string; label: string; orders: number[]; revenue: number[] }[] }
+  meta: { demoOrders: number; smallSample: boolean; smallSampleBelow: number; directKey: string; otherKey: string }
+}
+
 const qs = (f: InsightsFilters) => {
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(f)) if (v) params.set(k, v)
@@ -138,4 +159,5 @@ export const insightsApi = {
   overview: (f: InsightsFilters) => request<InsightsOverview>(`/v1/admin/insights/overview?${qs(f)}`),
   products: (f: InsightsFilters) => request<InsightsProducts>(`/v1/admin/insights/products?${qs(f)}`),
   customers: (f: InsightsFilters) => request<InsightsCustomers>(`/v1/admin/insights/customers?${qs(f)}`),
+  sources: (f: InsightsFilters) => request<InsightsSources>(`/v1/admin/insights/sources?${qs(f)}`),
 }

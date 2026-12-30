@@ -28,7 +28,7 @@ export const TOP_CUSTOMERS = 25
 const num = (expr: ReturnType<typeof sql>) => sql<number>`coalesce(${expr}, 0)::bigint`.mapWith(Number)
 
 /** Every paid order with its place in the customer's history. */
-const ranked = db.$with('ranked').as(
+export const ranked = db.$with('ranked').as(
   db
     .select({
       id: orders.id,

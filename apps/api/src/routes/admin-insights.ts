@@ -10,6 +10,7 @@ import { SMALL_SAMPLE, insightsQuerySchema, periods, sourceKeySql, sourceLabelSq
 import { dailySeries, demoOrderCount, exceptions, funnel, headline, isSmallSample } from '../lib/insights/overview.js'
 import { MOMENTUM_SMALL_BASE, STOCK_WINDOW_DAYS, productInsights } from '../lib/insights/products.js'
 import { getStoreSettings } from '../lib/settings.js'
+import { CHART_SOURCES, DIRECT_KEY, OTHER_KEY, sourceInsights } from '../lib/insights/sources.js'
 import { SECOND_ORDER_BUCKETS, TOP_CUSTOMERS, customerMix, secondOrders, topCustomers } from '../lib/insights/customers.js'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -297,6 +298,79 @@ export const adminInsightRoutes: FastifyPluginAsyncZod = async (app) => {
         secondOrders: gaps,
         topCustomers: top,
         meta: { demoOrders: demo, smallSample: isSmallSample(now.customers), smallSampleBelow: SMALL_SAMPLE, contactsMasked: !showContacts },
+      }
+    },
+  )
+
+  app.get(
+    '/admin/insights/sources',
+    {
+      config: { permission: 'insights.view' },
+      schema: {
+        tags: ['Admin'],
+        summary: 'Insights: orders and revenue by source, medium and campaign',
+        description: [
+          'Paid orders as in Overview (whatever happened afterwards), so sources add up to Overview revenue. Reports\' by-source table leaves cancelled orders out.',
+          `Source: utm source, else the ad clicked, else the referring site, else "${DIRECT_KEY}" (key). firstOrders are orders that were the customer's first paid order ever.`,
+          `daily: the top ${CHART_SOURCES} sources by revenue, then \`${OTHER_KEY}\` for the rest.`,
+        ].join('\n'),
+        querystring: insightsQuerySchema,
+        response: {
+          200: z.object({
+            period: periodSchema,
+            previousPeriod: periodSchema,
+            totals: z.object({
+              orders: z.number().int(),
+              revenue: paiseSchema,
+              firstOrders: z.number().int(),
+              sources: z.number().int(),
+              knownOrders: z.number().int().describe('Orders with a source other than direct or unknown'),
+              previousOrders: z.number().int(),
+              previousRevenue: paiseSchema,
+            }),
+            sources: z.array(
+              z.object({
+                key: z.string(),
+                label: z.string(),
+                orders: z.number().int(),
+                revenue: paiseSchema,
+                averageOrder: paiseSchema,
+                firstOrders: z.number().int(),
+                previousOrders: z.number().int(),
+                previousRevenue: paiseSchema,
+              }),
+            ),
+            campaigns: z.array(
+              z.object({
+                source: z.string(),
+                medium: z.string().nullable(),
+                campaign: z.string().nullable(),
+                orders: z.number().int(),
+                revenue: paiseSchema,
+                averageOrder: paiseSchema,
+                firstOrders: z.number().int(),
+              }),
+            ),
+            daily: z.object({
+              days: z.array(z.string()),
+              series: z.array(z.object({ key: z.string(), label: z.string(), orders: z.array(z.number().int()), revenue: z.array(paiseSchema) })),
+            }),
+            meta: metaSchema.extend({ directKey: z.string(), otherKey: z.string() }),
+          }),
+          400: problemSchema,
+        },
+      },
+    },
+    async (request) => {
+      const query = request.query
+      const { current, previous } = periods(query)
+      const [data, demo] = await Promise.all([sourceInsights(current, previous, query), demoOrderCount()])
+      const describe = (p: typeof current) => ({ from: p.from, to: p.to, days: p.days })
+      return {
+        period: describe(current),
+        previousPeriod: describe(previous),
+        ...data,
+        meta: { demoOrders: demo, smallSample: isSmallSample(data.totals.orders), smallSampleBelow: SMALL_SAMPLE, directKey: DIRECT_KEY, otherKey: OTHER_KEY },
       }
     },
   )
