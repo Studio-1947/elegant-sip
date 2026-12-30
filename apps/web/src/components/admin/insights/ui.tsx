@@ -1,6 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { cardClass } from '../adminUi'
+import { cardClass, quietButton } from '../adminUi'
+import { useCan } from '../permissions'
+import type { InsightsFilters } from './api'
 import Sparkline from './charts/Sparkline'
+import { saveTable, type CsvTable } from './csv'
 import type { Change } from './format'
 
 /* Building blocks shared by the Insights views. */
@@ -19,6 +22,22 @@ export function Card({ title, note, action, className = '', children }: { title:
       {children}
     </section>
   )
+}
+
+/** Saves a card's table as a CSV file. Shown only to staff who may export data. */
+export function CsvButton({ table, filters, what }: { table: CsvTable; filters: InsightsFilters; what: string }) {
+  const can = useCan()
+  if (!can('data.export')) return null
+  return (
+    <button type="button" onClick={() => saveTable(table, filters)} disabled={table.rows.length === 0} aria-label={`Download ${what} as CSV`} title={`Download ${what} as CSV`} className={`${quietButton} shrink-0`}>
+      CSV
+    </button>
+  )
+}
+
+/** A card's controls side by side, wrapping on narrow screens. */
+export function Actions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-2">{children}</div>
 }
 
 export function Banner({ tone = 'info', children }: { tone?: 'info' | 'warn'; children: ReactNode }) {

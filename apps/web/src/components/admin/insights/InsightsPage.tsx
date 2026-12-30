@@ -96,9 +96,9 @@ export default function InsightsPage({ onOpen }: { onOpen: (section: OpenTarget,
         </div>
       ) : shown ? (
         <div className={`transition-opacity ${stale ? 'opacity-50' : ''}`} aria-busy={Boolean(stale)}>
-          {shown.view === 'overview' && <Overview data={shown.data} filtered={filtered} onOpen={onOpen} />}
+          {shown.view === 'overview' && <Overview data={shown.data} filters={filters} filtered={filtered} onOpen={onOpen} />}
           {shown.view === 'products' && <Products data={shown.data} filters={filters} onFilter={update} />}
-          {shown.view === 'customers' && <Customers data={shown.data} filtered={filtered} />}
+          {shown.view === 'customers' && <Customers data={shown.data} filters={filters} filtered={filtered} />}
           {shown.view === 'sources' && <Sources data={shown.data} filters={filters} onFilter={update} />}
           {shown.view === 'geography' && <Geography data={shown.data} filters={filters} onFilter={update} />}
           {shown.view === 'carts' && <Carts data={shown.data} filtered={filtered} onOpenCarts={() => onOpen('carts')} />}

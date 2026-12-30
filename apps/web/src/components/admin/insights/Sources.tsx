@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { InsightsFilters, InsightsSources } from './api'
 import StackedBars from './charts/StackedBars'
 import { change, count, formatINR, shortDay, shortINR } from './format'
-import { Card, ChangeText, DataNotices, Kpi, Segmented } from './ui'
+import { campaignsTable, dailySourcesTable, sourcesTable } from './csv'
+import { Actions, Card, ChangeText, CsvButton, DataNotices, Kpi, Segmented } from './ui'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Insights Sources: where paying customers came from, by source, medium and
@@ -78,15 +79,18 @@ export default function Sources({ data, filters, onFilter }: { data: InsightsSou
           title="Daily, by source"
           note={`India days. The top ${daily.series.filter((s) => s.key !== meta.otherKey).length} sources by revenue get their own colour; the rest are folded into Everything else.`}
           action={
-            <Segmented
-              label="Measure"
-              value={measure}
-              onChange={setMeasure}
-              options={[
-                { value: 'revenue', label: 'Revenue' },
-                { value: 'orders', label: 'Orders' },
-              ]}
-            />
+            <Actions>
+              <Segmented
+                label="Measure"
+                value={measure}
+                onChange={setMeasure}
+                options={[
+                  { value: 'revenue', label: 'Revenue' },
+                  { value: 'orders', label: 'Orders' },
+                ]}
+              />
+              <CsvButton what="daily figures by source" table={dailySourcesTable(data)} filters={filters} />
+            </Actions>
           }
         >
           {daily.series.length === 0 ? (
@@ -109,6 +113,7 @@ export default function Sources({ data, filters, onFilter }: { data: InsightsSou
 
         <Card
           title="By source"
+          action={<CsvButton what="sources" table={sourcesTable(data)} filters={filters} />}
           note={
             <>
               Paid orders, cancelled ones included, so these add up to revenue on Overview; Reports leaves cancelled orders out of its source table. Direct or unknown is every order with no tagged
@@ -166,7 +171,7 @@ export default function Sources({ data, filters, onFilter }: { data: InsightsSou
           )}
         </Card>
 
-        <Card title="Campaigns" note="Orders that came through a tagged link, an ad click or a referring site, split by medium and campaign.">
+        <Card title="Campaigns" action={<CsvButton what="campaigns" table={campaignsTable(data)} filters={filters} />} note="Orders that came through a tagged link, an ad click or a referring site, split by medium and campaign.">
           {data.campaigns.length === 0 ? (
             <p className="text-sm text-[#4a584a]">No tagged or referred orders in this period.</p>
           ) : (

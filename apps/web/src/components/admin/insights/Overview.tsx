@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { quietButton } from '../adminUi'
-import type { ExceptionSection, InsightsOverview } from './api'
+import type { ExceptionSection, InsightsFilters, InsightsOverview } from './api'
 import Funnel from './charts/Funnel'
 import TrendChart from './charts/TrendChart'
-import { Card, DataNotices, Kpi, Segmented } from './ui'
+import { dailyTable } from './csv'
+import { Actions, Card, CsvButton, DataNotices, Kpi, Segmented } from './ui'
 import { change, count, formatINR, shortDay, shortINR } from './format'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -22,10 +23,12 @@ const SECTION_LABEL: Record<ExceptionSection, string> = { orders: 'Open orders',
 
 export default function Overview({
   data,
+  filters,
   filtered,
   onOpen,
 }: {
   data: InsightsOverview
+  filters: InsightsFilters
   filtered: boolean
   onOpen: (section: ExceptionSection, orderStatus?: 'paid' | 'shipped' | 'cancelled') => void
 }) {
@@ -61,7 +64,10 @@ export default function Overview({
           title="Daily trend"
           note={`India days. The dashed line is ${shortDay(previousPeriod.from)} to ${shortDay(previousPeriod.to)}, day for day.`}
           action={
-            <Segmented label="Measure" value={metric} options={METRICS} onChange={setMetric} />
+            <Actions>
+              <Segmented label="Measure" value={metric} options={METRICS} onChange={setMetric} />
+              <CsvButton what="daily figures" table={dailyTable(data)} filters={filters} />
+            </Actions>
           }
         >
           <TrendChart

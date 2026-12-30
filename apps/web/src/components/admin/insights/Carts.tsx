@@ -3,7 +3,8 @@ import { useCan } from '../permissions'
 import type { InsightsCarts } from './api'
 import Funnel from './charts/Funnel'
 import { change, count, formatINR, shortDay } from './format'
-import { Banner, Card, Kpi } from './ui'
+import { cartStagesTable, teasLeftBehindTable } from './csv'
+import { Actions, Banner, Card, CsvButton, Kpi } from './ui'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Insights Carts: what shoppers put in a cart and left behind, and where in
@@ -63,11 +64,14 @@ export default function Carts({ data, filtered, onOpenCarts }: { data: InsightsC
           title="From cart to payment"
           note={`Carts started in the period. A cart is left behind after ${kept.abandonedAfterMinutes} minutes untouched without an order, or when its order is never paid, as on the Carts tab.`}
           action={
-            can('carts.view') ? (
-              <button onClick={onOpenCarts} className={quietButton}>
-                Open the Carts tab
-              </button>
-            ) : undefined
+            <Actions>
+              {can('carts.view') && (
+                <button onClick={onOpenCarts} className={quietButton}>
+                  Open the Carts tab
+                </button>
+              )}
+              <CsvButton what="cart stages" table={cartStagesTable(data)} filters={period} />
+            </Actions>
           }
         >
           {now.carts === 0 ? (
@@ -107,7 +111,12 @@ export default function Carts({ data, filtered, onOpenCarts }: { data: InsightsC
           )}
         </Card>
 
-        <Card className="lg:col-span-5" title="Teas left behind" note="In carts left behind, by how many carts held them. Value is at the price when the cart last changed.">
+        <Card
+          className="lg:col-span-5"
+          title="Teas left behind"
+          note="In carts left behind, by how many carts held them. Value is at the price when the cart last changed."
+          action={<CsvButton what="teas left behind" table={teasLeftBehindTable(data)} filters={period} />}
+        >
           {data.teas.length === 0 ? (
             <p className="text-sm text-[#4a584a]">No carts left behind in this period.</p>
           ) : (

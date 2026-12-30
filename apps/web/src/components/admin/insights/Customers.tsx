@@ -1,7 +1,8 @@
 import { whoCan } from '../permissions'
-import type { InsightsCustomers } from './api'
+import type { InsightsCustomers, InsightsFilters } from './api'
 import { change, count, dayInYear, formatINR, shortDay } from './format'
-import { Card, DataNotices, Kpi } from './ui'
+import { customerMixTable, secondOrdersTable, topCustomersTable } from './csv'
+import { Card, CsvButton, DataNotices, Kpi } from './ui'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Insights Customers: who is new, who comes back and how soon, and who spends
@@ -56,7 +57,7 @@ function Split({ label, a, b, format = count }: { label: string; a: { name: stri
   )
 }
 
-export default function Customers({ data, filtered }: { data: InsightsCustomers; filtered: boolean }) {
+export default function Customers({ data, filters, filtered }: { data: InsightsCustomers; filters: InsightsFilters; filtered: boolean }) {
   const { current: now, previous: before, period, secondOrders: gaps, meta } = data
   const days = period.days
   const repeatShare = pct(now.repeatOrderRevenue, now.firstOrderRevenue + now.repeatOrderRevenue)
@@ -80,7 +81,11 @@ export default function Customers({ data, filtered }: { data: InsightsCustomers;
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="New and returning" note="A customer is one email address, so guest and account orders from it count together. A first order is someone's first paid order ever.">
+        <Card
+          title="New and returning"
+          note="A customer is one email address, so guest and account orders from it count together. A first order is someone's first paid order ever."
+          action={<CsvButton what="new and returning customers" table={customerMixTable(data)} filters={filters} />}
+        >
           <div className="space-y-5">
             <Split label="Customers" a={{ name: 'New', value: now.newCustomers }} b={{ name: 'Returning', value: now.returningCustomers }} />
             <Split label="Orders" a={{ name: 'First orders', value: now.firstOrders }} b={{ name: 'Repeat orders', value: now.repeatOrders }} />
@@ -92,7 +97,11 @@ export default function Customers({ data, filtered }: { data: InsightsCustomers;
           </p>
         </Card>
 
-        <Card title="Time to a second order" note="For customers whose second paid order came in this period: how long after their first.">
+        <Card
+          title="Time to a second order"
+          note="For customers whose second paid order came in this period: how long after their first."
+          action={<CsvButton what="time to a second order" table={secondOrdersTable(data, BUCKET_LABEL)} filters={filters} />}
+        >
           {gaps.customers === 0 ? (
             <p className="text-sm text-[#4a584a]">No one placed a second order in this period.</p>
           ) : (
@@ -119,6 +128,7 @@ export default function Customers({ data, filtered }: { data: InsightsCustomers;
         <Card
           className="lg:col-span-2"
           title="Top customers"
+          action={<CsvButton what="top customers" table={topCustomersTable(data)} filters={filters} />}
           note={
             meta.contactsMasked
               ? `By what they paid in the period. Emails and phones are partly hidden for your role; full details show for ${whoCan('insights.customerContact')}.`

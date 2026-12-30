@@ -2,7 +2,8 @@ import { INDIAN_STATES } from '@elegantsip/shared/indianStates'
 import type { InsightsFilters, InsightsGeography } from './api'
 import IndiaMap from './charts/IndiaMap'
 import { change, count, formatINR, shortDay } from './format'
-import { Card, ChangeText, DataNotices, Kpi } from './ui'
+import { citiesTable, pincodesTable, statesTable, type CsvTable } from './csv'
+import { Card, ChangeText, CsvButton, DataNotices, Kpi } from './ui'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Insights Geography: where orders are shipped, by state, city and pincode.
@@ -17,9 +18,13 @@ function PlacesTable({
   note,
   rows,
   first,
+  table,
+  filters,
 }: {
   title: string
   note: string
+  table: CsvTable
+  filters: InsightsFilters
   rows: {
     key: string
     label: string
@@ -32,7 +37,7 @@ function PlacesTable({
   first: string
 }) {
   return (
-    <Card title={title} note={note}>
+    <Card title={title} note={note} action={<CsvButton what={title.toLowerCase()} table={table} filters={filters} />}>
       {rows.length === 0 ? (
         <p className="text-sm text-[#4a584a]">No orders in this period.</p>
       ) : (
@@ -114,7 +119,12 @@ export default function Geography({ data, filters, onFilter }: { data: InsightsG
           />
         </Card>
 
-        <Card className="lg:col-span-5" title="States" note="Paid orders, cancelled ones included, by shipping address. These add up to revenue on Overview.">
+        <Card
+          className="lg:col-span-5"
+          title="States"
+          note="Paid orders, cancelled ones included, by shipping address. These add up to revenue on Overview."
+          action={<CsvButton what="states" table={statesTable(data)} filters={filters} />}
+        >
           {data.states.length === 0 ? (
             <p className="text-sm text-[#4a584a]">No orders in this period.</p>
           ) : (
@@ -168,6 +178,8 @@ export default function Geography({ data, filters, onFilter }: { data: InsightsG
           <PlacesTable
             title="Top cities"
             first="City"
+            table={citiesTable(data)}
+            filters={filters}
             note="By revenue. A town typed in different ways counts once; the same name in two states stays apart."
             rows={data.cities.map((c) => ({
               key: `${c.city}|${c.state}`,
@@ -181,6 +193,8 @@ export default function Geography({ data, filters, onFilter }: { data: InsightsG
           <PlacesTable
             title="Top pincodes"
             first="Pincode"
+            table={pincodesTable(data)}
+            filters={filters}
             note="By revenue, with the city most orders gave."
             rows={data.pincodes.map((c) => ({
               key: c.pincode,

@@ -2,7 +2,8 @@ import { Fragment, useMemo, useState } from 'react'
 import { inputClass } from '../adminUi'
 import type { InsightsFilters, InsightsProducts, ProductInsight } from './api'
 import { change, count, formatINR, shortDay } from './format'
-import { Card, Chip, DataNotices, Kpi, Segmented } from './ui'
+import { categoriesTable, packSizesTable, productsTable } from './csv'
+import { Actions, Card, Chip, CsvButton, DataNotices, Kpi, Segmented } from './ui'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Insights Products: which teas and packs sell, which are picking up or
@@ -185,7 +186,12 @@ export default function Products({ data, filters, onFilter }: { data: InsightsPr
             {filters.category && ' Only the chosen category\u2019s lines count.'} Days left use every sale in the last {meta.stockWindowDays} days.
           </>
         }
-        action={<Segmented label="Layout" value={layout} onChange={setLayout} options={[{ value: 'ranking', label: 'Ranking' }, { value: 'cards', label: 'Cards' }, { value: 'table', label: 'Table' }]} />}
+        action={
+          <Actions>
+            <Segmented label="Layout" value={layout} onChange={setLayout} options={[{ value: 'ranking', label: 'Ranking' }, { value: 'cards', label: 'Cards' }, { value: 'table', label: 'Table' }]} />
+            <CsvButton what="the teas listed" table={productsTable(shown)} filters={filters} />
+          </Actions>
+        }
       >
         <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search teas or categories" aria-label="Search teas" className={`${inputClass} !mt-0 !py-2 text-sm`} />
@@ -335,7 +341,7 @@ export default function Products({ data, filters, onFilter }: { data: InsightsPr
       </Card>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card title="Category mix" note={filters.category ? 'Showing one category. Clear the category filter to compare them.' : 'Share of product revenue. Choose a category to filter every view by it.'}>
+        <Card title="Category mix" action={<CsvButton what="category mix" table={categoriesTable(data)} filters={filters} />} note={filters.category ? 'Showing one category. Clear the category filter to compare them.' : 'Share of product revenue. Choose a category to filter every view by it.'}>
           {data.categories.length === 0 ? (
             <p className="text-sm text-[#4a584a]">No sales in this period.</p>
           ) : (
@@ -374,7 +380,7 @@ export default function Products({ data, filters, onFilter }: { data: InsightsPr
           )}
         </Card>
 
-        <Card title="Pack sizes" note="Units sold by pack. An order counts once per size, however many teas it holds in that size.">
+        <Card title="Pack sizes" action={<CsvButton what="pack sizes" table={packSizesTable(data)} filters={filters} />} note="Units sold by pack. An order counts once per size, however many teas it holds in that size.">
           {data.packSizes.length === 0 ? (
             <p className="text-sm text-[#4a584a]">No sales in this period.</p>
           ) : (
