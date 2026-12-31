@@ -4,6 +4,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import { STAFF_ROLE_LABEL, can, paiseSchema, problemSchema, rolesWith, type Permission } from '@elegantsip/shared'
 import { activeStaffRole } from '../lib/staff.js'
+import { SESSION_COOKIE, touchStaffSession } from '../lib/sessions.js'
 import { db } from '../db/client.js'
 import { productVariants } from '../db/schema.js'
 import { adminAuditEvents, orders, returnRequests, shipments, stockLedger } from '../db/schema-commerce.js'
@@ -115,6 +116,12 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     const role = await activeStaffRole(request.session.userId)
     // 403, not 404: the caller is authenticated and simply lacks the role.
     if (!role) throw new ApiError(403, 'forbidden', 'Not permitted', 'This area is restricted to shop staff.')
+    /* Staff sessions also end after 12 hours without admin use, so a laptop
+       left signed in does not keep the shop open for the rest of the month. */
+    if (!(await touchStaffSession(request.cookies[SESSION_COOKIE], request.session))) {
+      request.session = null
+      throw new ApiError(401, 'session_idle', 'Signed out', 'You were signed out after 12 hours without activity. Sign in again.')
+    }
     const permission = request.routeOptions.config?.permission
     if (!permission || !can(role, permission)) {
       const who = permission ? rolesWith(permission).map((r) => STAFF_ROLE_LABEL[r]).join(' or ') : ''

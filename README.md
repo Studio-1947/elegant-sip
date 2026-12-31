@@ -317,10 +317,13 @@ ADMIN_EMAIL=admin2@elegantsip.in
 ADMIN_PASSWORD=<from the password manager>
 ```
 
-then `dc up -d api`. Every boot creates that account as a verified admin, or
-promotes it and resets its password to match `.env`. Check with
-`dc logs api | grep -i "admin account"`. Blank both to manage the account from
-the site instead; that never demotes it.
+then `dc up -d api`. Every boot creates that account as a verified Super
+admin, or promotes a customer account and resets its password to match `.env`.
+Each change is written to the Activity log. An account made a Manager or
+deactivated in Settings → Staff is left alone. Check with
+`dc logs api | grep -i "admin account"`. Once you can sign in, blank both and
+`dc up -d api` again, so the password lives only in the database; that never
+demotes anyone. Add other staff from Settings → Staff.
 
 To promote an account someone registered on the site instead:
 

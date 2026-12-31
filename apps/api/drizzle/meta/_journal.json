@@ -197,6 +197,13 @@
       "when": 1798611635355,
       "tag": "0027_insights_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798701320395,
+      "tag": "0028_users_email_normalised_index",
+      "breakpoints": true
     }
   ]
 }

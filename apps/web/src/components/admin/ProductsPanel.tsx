@@ -12,7 +12,7 @@ import OfferConfirm from './OfferConfirm'
 import { useFeedback } from './ui/Feedback'
 import { useCan } from './permissions'
 import Modal from './ui/Modal'
-import { Empty, Spinner, Switch, Tabs } from './ui/controls'
+import { Empty, LoadFailed, Spinner, Switch, Tabs } from './ui/controls'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Products — everything on a product card and page, editable here: photos,
@@ -49,7 +49,8 @@ const TABS: { value: Filter; label: string }[] = [
   { value: 'retired', label: 'Retired' },
 ]
 
-export default function ProductsPanel({ active = true }: { active?: boolean }) {
+/** `refreshKey` changes when the admin's Refresh is pressed: the list reloads, an open editor stays as it is. */
+export default function ProductsPanel({ active = true, refreshKey = 0 }: { active?: boolean; refreshKey?: number }) {
   const { toast } = useFeedback()
   const can = useCan()
   // Managers see the catalogue but cannot change it; the API refuses the writes either way.
@@ -59,6 +60,11 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [tab, setTab] = useState<EditorTab>('photos')
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState<string | null>(null)
+  const shownProducts = useRef(false)
+  useEffect(() => {
+    shownProducts.current = products.length > 0
+  }, [products])
   const [busy, setBusy] = useState<string | null>(null)
   const [offer, setOffer] = useState<{ action: OfferAction; slug?: string } | null>(null)
   const [adding, setAdding] = useState(false)
@@ -76,10 +82,16 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
         .products()
         .then(({ products: all }) => {
           setProducts(all)
+          setFailed(null)
           // Bring the shop pages open in this tab up to date as well.
           void refreshCatalogue(true)
         })
-        .catch((cause) => toast({ tone: 'error', text: errorText(cause, 'Could not load products.') }))
+        // With nothing on screen yet the failure takes the list's place; otherwise the list stays and a toast says so.
+        .catch((cause) => {
+          const text = errorText(cause, 'Could not load products.')
+          if (shownProducts.current) toast({ tone: 'error', text })
+          else setFailed(text)
+        })
         .finally(() => setLoading(false)),
     [toast],
   )
@@ -88,7 +100,7 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
   // stock changed in Inventory (or by orders) is never shown stale here.
   useEffect(() => {
     if (active) void load()
-  }, [active, load])
+  }, [active, load, refreshKey])
 
   // The same threshold as the low-stock list and alerts (Settings). Only those
   // who can open Settings can read it; for others only sold-out packs count as low.
@@ -292,7 +304,7 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
               }`}
             >
               {t.label}
-              <span className={`ml-1.5 tabular-nums ${filter === t.value ? 'text-white/70' : 'text-[#4a584a]/70'}`}>{counts[t.value]}</span>
+              <span className={`ml-1.5 tabular-nums ${filter === t.value ? 'text-white/70' : 'text-[#4a584a]'}`}>{counts[t.value]}</span>
             </button>
           ))}
           {filtering && (
@@ -309,7 +321,15 @@ export default function ProductsPanel({ active = true }: { active?: boolean }) {
         </div>
       </div>
 
-      {loading && products.length === 0 ? (
+      {failed && products.length === 0 && !loading ? (
+        <LoadFailed
+          text={failed}
+          onRetry={() => {
+            setLoading(true)
+            void load()
+          }}
+        />
+      ) : loading && products.length === 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="skeleton h-32 rounded-2xl" />

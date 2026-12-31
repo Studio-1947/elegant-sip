@@ -29,7 +29,7 @@ export const productUploadsDir = () => resolve(env.UPLOADS_DIR, 'products')
 export class NotAnImageError extends Error {}
 
 export async function saveProductPhoto(input: Buffer): Promise<{ src: string; width: number; height: number }> {
-  let meta: sharp.Metadata
+  let meta: Awaited<ReturnType<ReturnType<typeof sharp>['metadata']>>
   try {
     meta = await sharp(input).metadata()
   } catch {

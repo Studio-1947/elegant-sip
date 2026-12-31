@@ -139,7 +139,7 @@ export default function Sidebar({
           onClick={choose}
           aria-current={active ? 'page' : undefined}
           aria-expanded={s === 'insights' ? expanded : undefined}
-          className={`flex w-full items-center gap-3 rounded-lg px-3 py-[0.4375rem] text-sm transition-colors ${active ? 'bg-[#1b261b] font-semibold text-white' : 'text-[#4a584a] hover:bg-[#1b261b]/[0.05] hover:text-[#1b261b]'}`}
+          className={`flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors ${active ? 'bg-[#1b261b] font-semibold text-white' : 'text-[#4a584a] hover:bg-[#1b261b]/[0.05] hover:text-[#1b261b]'}`}
         >
           <Icon section={s} />
           <span className="flex-1 text-left">{SECTION_LABEL[s]}</span>
@@ -161,7 +161,7 @@ export default function Sidebar({
                     onClose()
                   }}
                   aria-current={insightsView === v.value ? 'page' : undefined}
-                  className={`w-full rounded-md px-3 py-1 text-left text-[13px] transition-colors ${insightsView === v.value ? 'bg-[#8bb56e]/15 font-semibold text-[#315b26]' : 'text-[#4a584a] hover:text-[#1b261b]'}`}
+                  className={`w-full rounded-md px-3 py-[0.1875rem] text-left text-[13px] transition-colors ${insightsView === v.value ? 'bg-[#8bb56e]/15 font-semibold text-[#315b26]' : 'text-[#4a584a] hover:text-[#1b261b]'}`}
                 >
                   {v.label}
                 </button>
@@ -193,25 +193,27 @@ export default function Sidebar({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-3">
+        <nav className="flex-1 overflow-y-auto px-3 py-2">
           {GROUPS.map((g, i) => {
             const items = g.items.filter(allowed)
             if (!items.length) return null
             return (
-              <div key={g.label ?? i} className={i ? 'mt-4' : ''}>
-                {g.label && <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#4a584a]/80">{g.label}</p>}
+              <div key={g.label ?? i} className={i ? 'mt-3' : ''}>
+                {g.label && <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#4a584a]/80">{g.label}</p>}
                 <ul className="space-y-0.5">{items.map(item)}</ul>
               </div>
             )
           })}
         </nav>
 
-        <div className="shrink-0 border-t border-[#1b261b]/[0.06] p-3">
+        <div className="shrink-0 border-t border-[#1b261b]/[0.06] px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">
           {allowed('settings') && <ul className="mb-1">{item('settings')}</ul>}
-          <div className="rounded-lg px-1 py-1.5">
-            <p className="truncate px-2 text-sm font-semibold text-[#1b261b]">{user.name}</p>
-            <p className="px-2 text-xs text-[#4a584a]">{user.role}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="px-1 pt-1">
+            <p className="flex items-baseline justify-between gap-2 px-2">
+              <span className="truncate text-sm font-semibold text-[#1b261b]">{user.name}</span>
+              <span className="shrink-0 text-xs text-[#4a584a]">{user.role}</span>
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
               <Link to="/" className={footButton}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20" />
@@ -240,7 +242,7 @@ export function BottomNav({ section, allowed, badges, menuOpen, onSection, onMen
   const items = BOTTOM_PREFERRED.filter(allowed).slice(0, 4)
   const tab = (active: boolean) => `relative flex min-h-[3.5rem] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${active ? 'text-[#315b26]' : 'text-[#4a584a]'}`
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#1b261b]/[0.08] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#1b261b]/[0.08] bg-white/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur lg:hidden">
       {items.map((s) => {
         const active = section === s && !menuOpen
         const badge = badges[s] ?? 0

@@ -7,6 +7,8 @@ import type { InsightsFilters } from './api'
  * colleague: /admin?section=insights&view=overview&from=…&to=…&category=…
  * Written with replaceState, so changing a filter neither scrolls nor adds a
  * history entry per click.
+ * The filters are also kept for the browser tab, so leaving Insights for
+ * Orders and coming back keeps the dates and filters you had.
  */
 
 export const VIEWS = ['overview', 'products', 'customers', 'sources', 'geography', 'carts'] as const
@@ -20,8 +22,21 @@ export function viewFromUrl(): InsightsView {
   return (VIEWS as readonly string[]).includes(view ?? '') ? (view as InsightsView) : 'overview'
 }
 
+const SAVED = 'elegantsip:insights-filters'
+
+/** The URL's filters, or the ones last used in this tab when the URL has none. */
+function source(): URLSearchParams {
+  const url = new URLSearchParams(window.location.search)
+  if (url.has('from') || url.has('to')) return url
+  try {
+    return new URLSearchParams(window.sessionStorage.getItem(SAVED) ?? '')
+  } catch {
+    return url
+  }
+}
+
 function read(): InsightsFilters {
-  const q = new URLSearchParams(window.location.search)
+  const q = source()
   const fallback = rangeFor('30d')
   const from = q.get('from') ?? ''
   const to = q.get('to') ?? ''
@@ -41,6 +56,13 @@ function write(s: InsightsFilters, view: InsightsView) {
   if (s.source) q.set('source', s.source)
   if (s.state) q.set('state', s.state)
   window.history.replaceState(null, '', `${window.location.pathname}?${q}`)
+  try {
+    q.delete('section')
+    q.delete('view')
+    window.sessionStorage.setItem(SAVED, q.toString())
+  } catch {
+    // Storage blocked: the URL still holds them.
+  }
 }
 
 /** The filters, kept in the URL alongside the view the sidebar chose. */

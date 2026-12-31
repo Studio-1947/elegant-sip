@@ -97,6 +97,18 @@ export function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
 }
 
 /** Empty state with a soft icon, used by every list. */
+/** A list that could not be loaded: says why, in place of the list, with a way to try again. */
+export function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+      <span>{text}</span>
+      <button type="button" onClick={onRetry} className="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-800 ring-1 ring-rose-200 transition hover:bg-rose-100">
+        Try again
+      </button>
+    </div>
+  )
+}
+
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="adm-rise flex flex-col items-center px-6 py-14 text-center">

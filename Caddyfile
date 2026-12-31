@@ -100,6 +100,12 @@
 			file_server
 		}
 
+		# The admin is never for search results. A header rather than a
+		# robots.txt line: a crawler blocked by robots.txt never sees the
+		# noindex, and robots.txt would list the path for anyone to read.
+		@admin path /admin /admin/*
+		header @admin X-Robots-Tag "noindex, nofollow"
+
 		# Fingerprinted assets can be cached forever — their names change when
 		# their contents do.
 		@immutable path /assets/* *.webp *.mp4 *.woff2

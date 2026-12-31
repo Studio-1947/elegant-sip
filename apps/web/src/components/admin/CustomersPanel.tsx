@@ -7,7 +7,7 @@ import { cardClass, errorText, inputClass, quietButton } from './adminUi'
 import { staffRoleLabel } from './permissions'
 import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
-import { Empty, Spinner } from './ui/controls'
+import { Empty, LoadFailed, Spinner } from './ui/controls'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Customers — accounts, their orders and addresses. Staff access is managed
@@ -39,9 +39,12 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
   const [page, setPage] = useState<{ key: string; customers: AdminCustomer[]; total: number } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [detail, setDetail] = useState<AdminCustomerDetail | null>(null)
+  const [failure, setFailure] = useState<{ key: string; text: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   const key = `${q}|${role}|${offset}`
   const current = page?.key === key ? page : null
+  const failed = failure?.key === key ? failure.text : null
 
   // Debounced search: the list follows the box 300 ms after typing stops.
   useEffect(() => {
@@ -60,12 +63,12 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
         if (!cancelled) setPage({ key, ...result })
       })
       .catch((cause) => {
-        if (!cancelled) toast({ tone: 'error', text: errorText(cause, 'Customers could not be loaded.') })
+        if (!cancelled) setFailure({ key, text: errorText(cause, 'Customers could not be loaded.') })
       })
     return () => {
       cancelled = true
     }
-  }, [key, q, role, offset, toast])
+  }, [key, q, role, offset, attempt])
 
   useEffect(() => {
     if (!openId) return
@@ -109,7 +112,15 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
       </div>
       <p className="mb-4 text-xs text-[#4a584a]">Guest checkouts have no account. Find those orders by email in Orders.</p>
 
-      {!current ? (
+      {failed && !current ? (
+        <LoadFailed
+          text={failed}
+          onRetry={() => {
+            setFailure(null)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      ) : !current ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="skeleton h-16 rounded-2xl" />

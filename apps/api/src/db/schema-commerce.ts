@@ -52,7 +52,11 @@ export const users = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('users_email_idx').on(t.email)],
+  (t) => [
+    index('users_email_idx').on(t.email),
+    // Insights matches guest orders to accounts by normalised email; without this every order scanned all users.
+    index('users_email_normalised_idx').on(sql`lower(btrim(${t.email}))`),
+  ],
 )
 
 export const tokenPurpose = pgEnum('token_purpose', ['email_verification', 'password_reset'])

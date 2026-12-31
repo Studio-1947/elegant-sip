@@ -11,6 +11,7 @@ import {
 import { getProduct, getVariant } from '../data/products'
 import { api, type CartAdjustment, type CartLine, type PricingQuote } from '../lib/api'
 import { cartId, newCartId } from '../lib/cartSession'
+import { useRoute } from '../lib/router'
 import { useAuth } from './AuthContext'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -243,14 +244,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [cart, userId])
 
-  /* Merge a guest wishlist into the account on sign-in, then follow the server. */
+  /* Merge a guest wishlist into the account on sign-in, then follow the server.
+     Not on the admin, which shows no wishlist: staff signing in there would
+     otherwise read and rewrite theirs on every visit. It runs once they open the shop. */
+  const onAdmin = useRoute().startsWith('/admin')
   const mergedWishlist = useRef(false)
   useEffect(() => {
     if (!user) {
       mergedWishlist.current = false
       return
     }
-    if (mergedWishlist.current) return
+    if (mergedWishlist.current || onAdmin) return
     mergedWishlist.current = true
     void (async () => {
       try {
@@ -262,7 +266,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // Offline or unauthenticated — keep the local list.
       }
     })()
-  }, [user, wishlist])
+  }, [user, wishlist, onAdmin])
 
   const addToCart = useCallback(
     (

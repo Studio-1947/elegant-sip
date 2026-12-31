@@ -31,6 +31,11 @@ import { Spinner } from './admin/ui/controls'
 // Insights is its own chunk: only staff who open the tab download it.
 const InsightsPage = lazy(() => import('./admin/insights/InsightsPage'))
 
+/* Sections that load their own data and hold no unsaved edits. Orders and
+   Returns already reload from the page's own data; Products reloads its list
+   in place, so an open editor survives. */
+const REMOUNT_ON_REFRESH = new Set<Section>(['insights', 'inventory', 'customers', 'carts', 'reports', 'messages', 'reviews'])
+
 /* ────────────────────────────────────────────────────────────────────────────
  * Staff dashboard: orders, returns, products, inventory, customers, carts, reports,
  * reviews, gardens, messages and settings. Each section needs a permission from
@@ -131,6 +136,8 @@ function Dashboard() {
   const [orderFilter, setOrderFilter] = useState<'' | AdminOrderStatus>('')
   const [counts, setCounts] = useState<AdminOrderPage['counts'] | null>(null)
   const [ordersKey, setOrdersKey] = useState(0)
+  // Bumped by Refresh only, so the section on screen loads again too.
+  const [refreshCount, setRefreshCount] = useState(0)
   const [openOrder, setOpenOrder] = useState<string | null>(null)
   const [config, setConfig] = useState<AdminConfig | null>(null)
   const [requests, setRequests] = useState<AdminReturnRequest[]>([])
@@ -162,6 +169,19 @@ function Dashboard() {
     void load()
   }, [load])
 
+  /* Lets the phone bottom bar sit above the iPhone home indicator
+     (env(safe-area-inset-*) is 0 without it). Only while the admin is open,
+     so the shop's layout is untouched. */
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+    if (!meta) return
+    const before = meta.content
+    if (!/viewport-fit=/.test(before)) meta.content = `${before}, viewport-fit=cover`
+    return () => {
+      meta.content = before
+    }
+  }, [])
+
   const refreshLowStock = useCallback(
     () =>
       api.admin
@@ -174,6 +194,7 @@ function Dashboard() {
   const refresh = () => {
     setLoading(true)
     setOrdersKey((k) => k + 1)
+    setRefreshCount((n) => n + 1)
     void load()
   }
   // After an order or request changes: tiles, request list and the open list.
@@ -211,7 +232,7 @@ function Dashboard() {
   const title = section === 'insights' ? INSIGHTS_VIEWS.find((v) => v.value === insightsView)?.label : SECTION_LABEL[section]
 
   return (
-    <div className="min-h-screen bg-[#f4f6f1] text-[#1b261b]">
+    <div className="min-h-screen bg-[#f4f6f1] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[#1b261b]">
       <Sidebar
         section={section}
         insightsView={insightsView}
@@ -270,7 +291,9 @@ function Dashboard() {
             </div>
           )}
 
-          <div key={section} className="adm-rise">
+          {/* Refresh mounts the section again so it reloads. Sections with editors
+              (Gardens, Settings) are left as they are, so no unsaved change is lost. */}
+          <div key={REMOUNT_ON_REFRESH.has(section) ? `${section}:${refreshCount}` : section} className="adm-rise">
             {!allowed(section) && <NoAccess section={section} />}
             {allowed(section) && section === 'orders' && (
               <OrdersPanel filter={orderFilter} onFilter={setOrderFilter} counts={counts} refreshKey={ordersKey} onChanged={changed} onOpen={setOpenOrder} />
@@ -308,7 +331,7 @@ function Dashboard() {
           {/* Kept mounted so the product list is not refetched on every tab switch. */}
           {allowed('products') && (
             <div hidden={section !== 'products'} className={section === 'products' ? 'adm-rise' : ''}>
-              <ProductsPanel active={section === 'products'} />
+              <ProductsPanel active={section === 'products'} refreshKey={refreshCount} />
             </div>
           )}
         </div>

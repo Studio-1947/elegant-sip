@@ -6,7 +6,7 @@ import { formatShortDate } from '../../lib/dates'
 import { cardClass, errorText, inputClass, labelClass, primaryButton, quietButton } from './adminUi'
 import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
-import { Empty, Spinner } from './ui/controls'
+import { Empty, LoadFailed, Spinner } from './ui/controls'
 import { useCan } from './permissions'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -94,6 +94,7 @@ export default function OrdersPanel({
   const [cancelReason, setCancelReason] = useState('')
   const [notify, setNotify] = useState(true)
   const [exporting, setExporting] = useState(false)
+  const [failure, setFailure] = useState<{ key: string; text: string } | null>(null)
 
   // Search waits for typing to pause; any filter change goes back to page one.
   useEffect(() => {
@@ -111,10 +112,13 @@ export default function OrdersPanel({
     (forKey: string) =>
       api.admin
         .listOrders({ status: filter || undefined, q: q || undefined, from: from || undefined, to: to || undefined, limit: PAGE, offset })
-        .then((r) => setPage({ orders: r.orders, total: r.total }))
-        .catch((cause) => toast({ tone: 'error', text: errorText(cause, 'Could not load orders.') }))
+        .then((r) => {
+          setPage({ orders: r.orders, total: r.total })
+          setFailure(null)
+        })
+        .catch((cause) => setFailure({ key: forKey, text: errorText(cause, 'Could not load orders.') }))
         .finally(() => setLoadedKey(forKey)),
-    [filter, q, from, to, offset, toast],
+    [filter, q, from, to, offset],
   )
 
   useEffect(() => {
@@ -214,7 +218,16 @@ export default function OrdersPanel({
         </p>
       )}
 
-      {loading && !page ? (
+      {failure?.key === key ? (
+        <LoadFailed
+          text={failure.text}
+          onRetry={() => {
+            setFailure(null)
+            setLoadedKey(null)
+            void load(key)
+          }}
+        />
+      ) : loading && !page ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="skeleton h-20 rounded-2xl" />

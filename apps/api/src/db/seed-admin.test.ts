@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { verify } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
 import { db, sql } from './client.js'
-import { users } from './schema-commerce.js'
+import { adminAuditEvents, users } from './schema-commerce.js'
 import { redis } from '../lib/sessions.js'
 import { seedAdmin } from './seed-admin.js'
 
@@ -23,7 +23,8 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  if (available) await db.delete(users).where(eq(users.email, EMAIL))
+  // The audit log is append-only and its rows hold the account, so an audited test account stays, like the staff tests'.
+  if (available) await db.delete(users).where(eq(users.email, EMAIL)).catch(() => {})
   await sql.end()
   redis.disconnect()
 })
@@ -54,5 +55,29 @@ describe('seedAdmin', () => {
     user = await row()
     expect(user?.role).toBe('admin')
     expect(await verify(user!.passwordHash, 'second-long-password')).toBe(true)
+
+    const actions = await db.select({ action: adminAuditEvents.action }).from(adminAuditEvents).where(eq(adminAuditEvents.actorId, user!.id))
+    expect(actions.map((a) => a.action).sort()).toEqual([
+      'staff.seeded_from_env created',
+      'staff.seeded_from_env customer→admin',
+      'staff.seeded_from_env password_reset',
+    ])
+  })
+
+  it('leaves a Manager or a deactivated account as Settings → Staff left it', async ({ skip }) => {
+    if (!available) skip()
+    const config = { ADMIN_EMAIL: EMAIL, ADMIN_PASSWORD: 'third-long-password' }
+
+    await db.update(users).set({ role: 'manager' }).where(eq(users.email, EMAIL))
+    expect(await seedAdmin(config, silent)).toBe('kept')
+    let user = await row()
+    expect(user?.role).toBe('manager')
+    expect(await verify(user!.passwordHash, 'third-long-password')).toBe(false)
+
+    await db.update(users).set({ role: 'admin', staffDeactivatedAt: new Date() }).where(eq(users.email, EMAIL))
+    expect(await seedAdmin(config, silent)).toBe('kept')
+    user = await row()
+    expect(user?.staffDeactivatedAt).not.toBeNull()
+    expect(await verify(user!.passwordHash, 'third-long-password')).toBe(false)
   })
 })

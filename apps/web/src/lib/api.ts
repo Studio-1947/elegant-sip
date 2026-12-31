@@ -55,6 +55,14 @@ export function beacon(path: string, payload: unknown): void {
   }
 }
 
+/**
+ * Fired when a request (other than the sign-in routes themselves) is refused
+ * as signed out. AuthContext re-checks the session, so a page whose session
+ * ended elsewhere (a role change, deactivation, sign-out everywhere) shows
+ * the signed-out state instead of failing request after request.
+ */
+export const SESSION_ENDED_EVENT = 'elegantsip:session-ended'
+
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response
   try {
@@ -84,6 +92,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/v1/auth/') && typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_ENDED_EVENT))
     const problem = body as Partial<Problem> | null
     // A limit hit anywhere gets plain words, even when a proxy or the rate
     // limiter answers without our usual problem details.
