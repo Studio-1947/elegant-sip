@@ -164,6 +164,7 @@ export const adminCartRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/carts',
     {
+      config: { permission: 'carts.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Shopping carts, including abandoned ones',

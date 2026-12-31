@@ -23,6 +23,7 @@ export const adminReportRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/reports/sales',
     {
+      config: { permission: 'reports.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Sales, refunds, GST and best sellers for a period',

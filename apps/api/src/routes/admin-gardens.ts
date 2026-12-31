@@ -88,6 +88,7 @@ export const adminGardenRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/gardens',
     {
+      config: { permission: 'products.view' },
       schema: {
         tags: ['Admin'],
         summary: 'The gardens, with their linked products',
@@ -104,6 +105,7 @@ export const adminGardenRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/gardens',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Add a garden',
@@ -137,6 +139,7 @@ export const adminGardenRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/gardens/:slug',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Edit a garden',
@@ -162,6 +165,7 @@ export const adminGardenRoutes: FastifyPluginAsyncZod = async (app) => {
   app.delete(
     '/admin/gardens/:slug',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Delete a garden',

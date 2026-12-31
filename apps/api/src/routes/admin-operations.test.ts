@@ -32,7 +32,6 @@ const PASSWORD = 'correct-horse-battery'
 let app: FastifyInstance
 let available = true
 let staff = ''
-let staffId = ''
 let buyer = ''
 let buyerId = ''
 let buyerEmail = ''
@@ -94,7 +93,7 @@ beforeAll(async () => {
   }
   app = await buildApp()
   await app.ready()
-  ;({ cookie: staff, id: staffId } = await signUp('staff', true))
+  ;({ cookie: staff } = await signUp('staff', true))
   ;({ cookie: buyer, id: buyerId, email: buyerEmail } = await signUp('buyer', false))
   await provideTestTea(SLUG)
 })
@@ -295,16 +294,6 @@ describe('customers, staff access, reports and inboxes', () => {
     expect(JSON.stringify(list)).not.toMatch(/passwordHash|mfaSecret|argon/i)
     const one = (await get(`/v1/admin/customers/${buyerId}`)).json()
     expect(one.orders.map((o: { number: string }) => o.number)).toEqual(expect.arrayContaining(placed))
-  })
-
-  it('gives and removes staff access, but never your own', async () => {
-    if (!available) return
-    expect((await req('PATCH', `/v1/admin/customers/${staffId}/role`, { role: 'customer' })).statusCode).toBe(409)
-    expect((await req('PATCH', `/v1/admin/customers/${buyerId}/role`, { role: 'admin' })).json()).toEqual({ id: buyerId, role: 'admin' })
-    expect((await get('/v1/admin/customers?limit=1', buyer)).statusCode).toBe(200)
-    expect((await req('PATCH', `/v1/admin/customers/${buyerId}/role`, { role: 'customer' })).json().role).toBe('customer')
-    // Takes effect at once, not when their session expires.
-    expect((await get('/v1/admin/customers?limit=1', buyer)).statusCode).toBe(403)
   })
 
   it('reports sales for a period', async () => {

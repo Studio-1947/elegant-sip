@@ -4,6 +4,7 @@ import { formatDateTime, formatShortDate } from '../../lib/dates'
 import { cardClass, errorText, inputClass, quietButton } from './adminUi'
 import { useFeedback } from './ui/Feedback'
 import { Empty, Spinner, Tabs } from './ui/controls'
+import { useCan } from './permissions'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Messages — the contact-form inbox and newsletter sign-ups. Each contact
@@ -174,6 +175,7 @@ function Newsletter() {
 }
 
 export default function MessagesPanel() {
+  const canExport = useCan()('data.export')
   const [view, setView] = useState<View>('contact')
   return (
     <section>
@@ -183,11 +185,12 @@ export default function MessagesPanel() {
           onChange={setView}
           items={[
             { value: 'contact', label: 'Contact messages' },
-            { value: 'newsletter', label: 'Newsletter' },
+            // The subscriber list is a customer data export: Super admins only.
+            ...(canExport ? [{ value: 'newsletter' as const, label: 'Newsletter' }] : []),
           ]}
         />
       </div>
-      {view === 'contact' ? <ContactInbox /> : <Newsletter />}
+      {view === 'newsletter' && canExport ? <Newsletter /> : <ContactInbox />}
     </section>
   )
 }

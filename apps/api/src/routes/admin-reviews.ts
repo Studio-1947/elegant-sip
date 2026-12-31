@@ -17,6 +17,7 @@ export const adminReviewRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/reviews',
     {
+      config: { permission: 'reviews.moderate' },
       schema: {
         tags: ['Admin'],
         summary: 'Reviews to moderate',
@@ -86,6 +87,7 @@ export const adminReviewRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/reviews/:id',
     {
+      config: { permission: 'reviews.moderate' },
       schema: {
         tags: ['Admin'],
         summary: 'Publish or unpublish a review',

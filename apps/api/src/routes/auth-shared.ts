@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { and, eq, gt, isNull } from 'drizzle-orm'
 import { z } from 'zod'
+import { USER_ROLES, type UserRole } from '@elegantsip/shared'
+import { effectiveRole } from '../lib/staff.js'
 import { db } from '../db/client.js'
 import { authTokens } from '../db/schema-commerce.js'
 import { sendEmail } from '../lib/email.js'
@@ -67,7 +69,8 @@ export const publicUserSchema = z.object({
   id: z.string().uuid(),
   email: z.string(),
   name: z.string(),
-  role: z.enum(['customer', 'admin']),
+  /** Effective role: a deactivated member of staff reads as `customer`. */
+  role: z.enum(USER_ROLES),
   emailVerified: z.boolean(),
   /** True for WhatsApp-only accounts: ask for a real address before using it. */
   emailIsPlaceholder: z.boolean(),
@@ -81,7 +84,8 @@ export function toPublicUser(user: {
   id: string
   email: string
   name: string
-  role: 'customer' | 'admin'
+  role: UserRole
+  staffDeactivatedAt: Date | null
   emailVerifiedAt: Date | null
   phone?: string | null
   phoneVerifiedAt?: Date | null
@@ -90,7 +94,7 @@ export function toPublicUser(user: {
     id: user.id,
     email: user.email,
     name: user.name,
-    role: user.role,
+    role: effectiveRole(user),
     emailVerified: user.emailVerifiedAt !== null,
     emailIsPlaceholder: isPlaceholderEmail(user.email),
     nameIsPlaceholder: user.name === PLACEHOLDER_NAME,

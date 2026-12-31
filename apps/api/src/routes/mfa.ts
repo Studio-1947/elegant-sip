@@ -1,7 +1,8 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
-import { problemSchema } from '@elegantsip/shared'
+import { isStaffRole, problemSchema } from '@elegantsip/shared'
+import { effectiveRole } from '../lib/staff.js'
 import { db } from '../db/client.js'
 import { users } from '../db/schema-commerce.js'
 import { env } from '../env.js'
@@ -74,7 +75,7 @@ export const mfaRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const user = await currentUser(requireSession(request.session).userId)
       return {
-        available: user.role === 'admin' && mfaKeyConfigured(),
+        available: isStaffRole(effectiveRole(user)) && mfaKeyConfigured(),
         enabled: user.mfaEnabledAt !== null,
         recoveryCodesLeft: user.mfaEnabledAt ? user.mfaRecoveryCodes.length : 0,
       }
@@ -102,7 +103,7 @@ export const mfaRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request) => {
       const user = await currentUser(requireSession(request.session).userId)
-      if (user.role !== 'admin') throw staffOnly()
+      if (!isStaffRole(effectiveRole(user))) throw staffOnly()
       if (!mfaKeyConfigured()) throw mfaUnavailable()
       await assertPassword(user.passwordHash, request.body.currentPassword)
       if (user.mfaEnabledAt) throw ApiError.conflict('mfa_already_enabled', 'Two-step sign-in is already on for this account.')
@@ -139,7 +140,7 @@ export const mfaRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (request, reply) => {
       const user = await currentUser(requireSession(request.session).userId)
-      if (user.role !== 'admin') throw staffOnly()
+      if (!isStaffRole(effectiveRole(user))) throw staffOnly()
       if (user.mfaEnabledAt) throw ApiError.conflict('mfa_already_enabled', 'Two-step sign-in is already on for this account.')
       if (!user.mfaSecret) throw ApiError.badRequest('Start setting up two-step sign-in first.')
       await checkSecondFactor(user, request.body.code, { allowRecovery: false })

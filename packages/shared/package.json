@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./money": "./src/money.ts",
+    "./permissions": "./src/permissions.ts",
     "./schemas": "./src/schemas/index.ts"
   },
   "scripts": {

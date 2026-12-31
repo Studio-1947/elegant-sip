@@ -1,3 +1,4 @@
+import type { StaffRole, UserRole } from '@elegantsip/shared'
 import { API_BASE, ApiClientError, orderParams, request, type AdminOrderQuery, type AdminOrderStatus, type StockReason } from './api'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -34,12 +35,22 @@ export interface LedgerEntry {
   orderNumber: string | null
 }
 
+export interface StaffMember {
+  id: string
+  name: string
+  email: string
+  role: StaffRole
+  active: boolean
+  mfaEnabled: boolean
+  createdAt: string
+}
+
 export interface AdminCustomer {
   id: string
   name: string
   email: string
   phone: string | null
-  role: 'customer' | 'admin'
+  role: UserRole
   emailVerified: boolean
   mfaEnabled: boolean
   createdAt: string
@@ -130,10 +141,16 @@ export const adminApi = {
   /** The staff copy of an order's GST invoice (same shape the customer gets). */
   invoice: (number: string) => request<{ invoice: import('./api').InvoiceView }>(`/v1/admin/orders/${encodeURIComponent(number)}/invoice`),
 
-  customers: (query: { q?: string; role?: 'customer' | 'admin'; limit?: number; offset?: number } = {}) =>
+  customers: (query: { q?: string; role?: UserRole | 'staff'; limit?: number; offset?: number } = {}) =>
     request<{ customers: AdminCustomer[]; total: number }>(`/v1/admin/customers${qs(query)}`),
   customer: (id: string) => request<AdminCustomerDetail>(`/v1/admin/customers/${encodeURIComponent(id)}`),
-  setRole: (id: string, role: 'customer' | 'admin') => send<{ id: string; role: 'customer' | 'admin' }>('PATCH', `/v1/admin/customers/${encodeURIComponent(id)}/role`, { role }),
+
+  staff: () => request<{ staff: StaffMember[] }>('/v1/admin/staff'),
+  addStaff: (body: { email: string; name?: string; role: StaffRole }) =>
+    send<{ member: StaffMember; created: boolean; invited: boolean }>('POST', '/v1/admin/staff', body),
+  setStaffRole: (id: string, role: StaffRole) => send<{ member: StaffMember }>('PATCH', `/v1/admin/staff/${encodeURIComponent(id)}`, { role }),
+  deactivateStaff: (id: string) => send<{ member: StaffMember }>('POST', `/v1/admin/staff/${encodeURIComponent(id)}/deactivate`, {}),
+  reactivateStaff: (id: string) => send<{ member: StaffMember }>('POST', `/v1/admin/staff/${encodeURIComponent(id)}/reactivate`, {}),
 
   carts: (query: { status?: CartStatus; days?: number; limit?: number; offset?: number } = {}) =>
     request<AdminCartPage>(`/v1/admin/carts${qs(query)}`),

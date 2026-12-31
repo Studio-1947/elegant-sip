@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { isStaffRole, type Permission } from '@elegantsip/shared/permissions'
 import { useAuth } from './AuthContext'
 import { api, type AdminConfig, type AdminOrderPage, type AdminOrderStatus, type AdminReturnRequest, type LowStockVariant } from '../lib/api'
 import { Link, useDocumentMeta } from '../lib/router'
@@ -18,6 +19,8 @@ import CustomersPanel from './admin/CustomersPanel'
 import CartsPanel from './admin/CartsPanel'
 import ReportsPanel from './admin/ReportsPanel'
 import MessagesPanel from './admin/MessagesPanel'
+import StaffPanel from './admin/StaffPanel'
+import { staffRoleLabel, useCan, whoCan } from './admin/permissions'
 import { cardClass, errorText, quietButton } from './admin/adminUi'
 import { FeedbackProvider, useFeedback } from './admin/ui/Feedback'
 import Modal from './admin/ui/Modal'
@@ -25,11 +28,55 @@ import { Spinner, Tabs } from './admin/ui/controls'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Staff dashboard: orders, returns, products, inventory, customers, carts, reports,
- * reviews, gardens, messages and settings, behind the admin role (the API
- * checks it again on every request).
+ * reviews, gardens, messages and settings. Each section needs a permission from
+ * the shared map (packages/shared/src/permissions.ts); the API checks the same
+ * map again on every request. The open section lives in the URL (?section=).
  * ──────────────────────────────────────────────────────────────────────────── */
 
 type Section = 'orders' | 'returns' | 'products' | 'inventory' | 'customers' | 'carts' | 'reports' | 'reviews' | 'gardens' | 'messages' | 'settings'
+
+/** What each section needs. Settings opens for anyone holding one of its parts. */
+const SECTION_NEEDS: Record<Section, Permission[]> = {
+  orders: ['orders.view'],
+  returns: ['returns.manage'],
+  products: ['products.view'],
+  inventory: ['inventory.view'],
+  customers: ['customers.view'],
+  carts: ['carts.view'],
+  reports: ['reports.view'],
+  reviews: ['reviews.moderate'],
+  gardens: ['products.view'],
+  messages: ['messages.view'],
+  settings: ['settings.manage', 'outbox.manage', 'audit.view', 'staff.manage'],
+}
+const SECTIONS = Object.keys(SECTION_NEEDS) as Section[]
+const isSection = (value: string | null): value is Section => !!value && (SECTIONS as string[]).includes(value)
+
+/** The section named in the URL, if any. */
+const sectionFromUrl = (): Section | null => {
+  const value = new URLSearchParams(window.location.search).get('section')
+  return isSection(value) ? value : null
+}
+
+/** Keeps ?section= in step without a navigation (no scroll jump, no history entry per tab). */
+function writeSection(section: Section) {
+  const url = new URL(window.location.href)
+  url.search = ''
+  url.searchParams.set('section', section)
+  window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+}
+
+function NoAccess({ section }: { section: Section }) {
+  const who = whoCan(SECTION_NEEDS[section][0])
+  return (
+    <div className={`p-8 text-center ${cardClass}`}>
+      <h2 className="text-lg font-bold">You don't have access to this section</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-[#4a584a]">
+        {who ? `Only a ${who} can open ${section}. Ask them if you need something from here.` : 'This section is not available to your role.'}
+      </p>
+    </div>
+  )
+}
 
 function Gate({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -62,7 +109,13 @@ function Stat({ label, value, hint, tone, onClick, index }: { label: string; val
 function Dashboard() {
   const { user } = useAuth()
   const { toast } = useFeedback()
-  const [section, setSection] = useState<Section>('orders')
+  const can = useCan()
+  const allowed = (s: Section) => SECTION_NEEDS[s].some(can)
+  const [section, setSectionState] = useState<Section>(() => sectionFromUrl() ?? 'orders')
+  const setSection = useCallback((next: Section) => {
+    setSectionState(next)
+    writeSection(next)
+  }, [])
   const [orderFilter, setOrderFilter] = useState<'' | AdminOrderStatus>('')
   const [counts, setCounts] = useState<AdminOrderPage['counts'] | null>(null)
   const [ordersKey, setOrdersKey] = useState(0)
@@ -80,6 +133,8 @@ function Dashboard() {
     () =>
       // Low stock uses the threshold from Shop settings.
       Promise.all([api.admin.listOrders({ limit: 1 }), api.admin.config(), api.admin.listReturnRequests(), api.admin.lowStock()])
+        /* Every part of the header is open to both staff roles today; if the
+           map changes, a refused part shows as a toast, never as a broken page. */
         .then(([o, c, r, l]) => {
           setCounts(o.counts)
           setConfig(c)
@@ -147,7 +202,7 @@ function Dashboard() {
         <header className="adm-rise mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-[#1b261b] px-3 py-1 text-[10px] font-mono uppercase tracking-[0.2em] text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#8bb56e]" /> Staff only
+              <span className="h-1.5 w-1.5 rounded-full bg-[#8bb56e]" /> {staffRoleLabel(user?.role) ?? 'Staff'}
             </span>
             <h1 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">Hello{user?.name && !user.nameIsPlaceholder ? `, ${user.name.split(' ')[0]}` : ''} 👋</h1>
             <p className="mt-1.5 text-sm text-[#4a584a]">Here's what needs you today.</p>
@@ -178,7 +233,7 @@ function Dashboard() {
           <Tabs<Section>
             value={section}
             onChange={setSection}
-            items={[
+            items={([
               { value: 'orders', label: 'Orders', badge: toPack + toShip },
               { value: 'returns', label: 'Returns', badge: awaiting },
               { value: 'products', label: 'Products' },
@@ -190,36 +245,40 @@ function Dashboard() {
               { value: 'gardens', label: 'Gardens' },
               { value: 'messages', label: 'Messages' },
               { value: 'settings', label: 'Settings' },
-            ]}
+            ] satisfies { value: Section; label: string; badge?: number }[]).filter((item) => allowed(item.value))}
           />
         </div>
 
         <div key={section} className="adm-rise">
-          {section === 'orders' && (
+          {!allowed(section) && <NoAccess section={section} />}
+          {allowed(section) && section === 'orders' && (
             <OrdersPanel filter={orderFilter} onFilter={setOrderFilter} counts={counts} refreshKey={ordersKey} onChanged={changed} onOpen={setOpenOrder} />
           )}
-          {section === 'inventory' && <InventoryPanel />}
-          {section === 'customers' && <CustomersPanel onOpenOrder={setOpenOrder} />}
-          {section === 'carts' && <CartsPanel onOpenOrder={setOpenOrder} />}
-          {section === 'reports' && <ReportsPanel />}
-          {section === 'messages' && <MessagesPanel />}
-          {section === 'reviews' && <ReviewQueue />}
-          {section === 'gardens' && <GardenEditor />}
-          {section === 'settings' && (
+          {allowed(section) && section === 'inventory' && <InventoryPanel />}
+          {allowed(section) && section === 'customers' && <CustomersPanel onOpenOrder={setOpenOrder} />}
+          {allowed(section) && section === 'carts' && <CartsPanel onOpenOrder={setOpenOrder} />}
+          {allowed(section) && section === 'reports' && <ReportsPanel />}
+          {allowed(section) && section === 'messages' && <MessagesPanel />}
+          {allowed(section) && section === 'reviews' && <ReviewQueue />}
+          {allowed(section) && section === 'gardens' && <GardenEditor />}
+          {allowed(section) && section === 'settings' && (
             <div className="space-y-8">
-              <StoreSettings onSaved={() => void refreshLowStock()} />
-              <EmailOutbox />
-              <AuditLog />
+              {can('settings.manage') && <StoreSettings onSaved={() => void refreshLowStock()} />}
+              {can('staff.manage') && <StaffPanel />}
+              {can('outbox.manage') && <EmailOutbox />}
+              {can('audit.view') && <AuditLog />}
             </div>
           )}
-          {section === 'returns' && (
+          {allowed(section) && section === 'returns' && (
             <ReturnsPanel requests={requests} onChanged={changed} onOpen={setOpenOrder} />
           )}
         </div>
         {/* Kept mounted so the product list is not refetched on every tab switch. */}
-        <div hidden={section !== 'products'} className={section === 'products' ? 'adm-rise' : ''}>
-          <ProductsPanel active={section === 'products'} />
-        </div>
+        {allowed('products') && (
+          <div hidden={section !== 'products'} className={section === 'products' ? 'adm-rise' : ''}>
+            <ProductsPanel active={section === 'products'} />
+          </div>
+        )}
       </div>
 
       <OrderDetailModal number={openOrder} onClose={closeOrder} onChanged={changed} />
@@ -309,7 +368,7 @@ export default function AdminPage() {
     )
   }
 
-  if (user.role !== 'admin') {
+  if (!isStaffRole(user.role)) {
     return (
       <Gate title="Restricted area">
         <p className="mt-2 text-sm text-[#4a584a]">This area is only for authorised Elegant Sip staff.</p>

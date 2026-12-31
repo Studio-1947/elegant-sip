@@ -156,6 +156,7 @@ export const adminOrderRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/orders',
     {
+      config: { permission: 'orders.view' },
       schema: {
         tags: ['Admin'],
         summary: 'The order queue',
@@ -233,6 +234,7 @@ export const adminOrderRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/orders/export.csv',
     {
+      config: { permission: 'data.export' },
       schema: {
         tags: ['Admin'],
         summary: 'Orders as a spreadsheet (CSV)',
@@ -289,6 +291,7 @@ export const adminOrderRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/orders/:number',
     {
+      config: { permission: 'orders.view' },
       schema: {
         tags: ['Admin'],
         summary: 'The full order record',
@@ -392,6 +395,7 @@ export const adminOrderRoutes: FastifyPluginAsyncZod = async (app) => {
   app.put(
     '/admin/orders/:number/staff-notes',
     {
+      config: { permission: 'orders.update' },
       schema: {
         tags: ['Admin'],
         summary: 'Replace the internal staff notes on an order',
@@ -412,6 +416,7 @@ export const adminOrderRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/orders/:number/address',
     {
+      config: { permission: 'orders.update' },
       schema: {
         tags: ['Admin'],
         summary: 'Correct the delivery address or phone',
@@ -460,6 +465,7 @@ export const adminOrderRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/orders/:number/resend-confirmation',
     {
+      config: { permission: 'orders.update' },
       schema: {
         tags: ['Admin'],
         summary: 'Email the order confirmation to the customer again',

@@ -9,6 +9,10 @@ vi.mock('../../lib/api', async (importOriginal) => ({ ...(await importOriginal<t
 
 import GardenEditor, { parseStory } from './GardenEditor'
 
+/* Signed in as a Super admin unless a test says otherwise. */
+const auth = vi.hoisted(() => ({ role: 'admin' as 'admin' | 'manager' }))
+vi.mock('../AuthContext', () => ({ useAuth: () => ({ user: { role: auth.role } }) }))
+
 const garden = {
   id: crypto.randomUUID(),
   slug: 'gopaldhara',

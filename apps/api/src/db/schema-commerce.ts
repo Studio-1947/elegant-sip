@@ -22,7 +22,8 @@ import { coupons, productVariants, products } from './schema.js'
  * rather than quiet bad data.
  * ──────────────────────────────────────────────────────────────────────────── */
 
-export const userRole = pgEnum('user_role', ['customer', 'admin'])
+/** `admin` is the Super admin; see packages/shared/src/permissions.ts for what each role may do. */
+export const userRole = pgEnum('user_role', ['customer', 'admin', 'manager'])
 
 export const users = pgTable(
   'users',
@@ -43,6 +44,11 @@ export const users = pgTable(
     mfaEnabledAt: timestamp('mfa_enabled_at', { withTimezone: true }),
     /** SHA-256 digests of unused one-time recovery codes. */
     mfaRecoveryCodes: jsonb('mfa_recovery_codes').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /**
+     * Staff access switched off by a Super admin. The role is kept so
+     * reactivating restores it; while set, the account is treated as a customer.
+     */
+    staffDeactivatedAt: timestamp('staff_deactivated_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

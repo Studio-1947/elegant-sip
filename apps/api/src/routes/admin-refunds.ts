@@ -94,6 +94,7 @@ export const adminRefundRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/orders/:number/refunds',
     {
+      config: { permission: 'refunds.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Refunds on an order',
@@ -109,7 +110,7 @@ export const adminRefundRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/orders/:number/refunds',
     {
-      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      config: { permission: 'refunds.issue', rateLimit: { max: 20, timeWindow: '1 minute' } },
       schema: {
         tags: ['Admin'],
         summary: 'Refund all or part of an order',
