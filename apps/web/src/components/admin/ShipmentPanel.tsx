@@ -7,6 +7,7 @@ const STATUS_LABELS: Record<string, string> = {
   created: 'Booking started',
   awb_assigned: 'AWB assigned',
   pickup_scheduled: 'Pickup scheduled',
+  pickup_failed: 'Pickup failed',
   in_transit: 'In transit',
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
@@ -20,7 +21,8 @@ const formatWhen = (value: string | null) =>
 
 /**
  * Courier booking for one order: rates, booking (AWB + pickup + label),
- * tracking refresh and cancellation. The API does every courier call; this
+ * tracking refresh, cancellation, and moving an uncollected parcel to
+ * another courier (cancel this booking, then book a new one). The API does every courier call; this
  * panel only shows what came back.
  */
 export default function ShipmentPanel({
@@ -41,6 +43,9 @@ export default function ShipmentPanel({
   const [weight, setWeight] = useState<number | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  // Changing courier: asking to confirm, then the booking it replaced (shown in the courier list).
+  const [confirmChange, setConfirmChange] = useState(false)
+  const [replaced, setReplaced] = useState<{ courierName: string | null; awb: string | null; pickupFailed: boolean } | null>(null)
 
   const run = useCallback(async (label: string, action: () => Promise<void>) => {
     setBusy(label)
@@ -86,14 +91,33 @@ export default function ShipmentPanel({
 
   const active = shipment && shipment.status !== 'cancelled'
   const canBook = ['paid', 'packed'].includes(orderStatus) && (!active || !shipment.awb || !shipment.pickupScheduledAt)
-  const canCancel = active && ['created', 'awb_assigned', 'pickup_scheduled'].includes(shipment.status)
+  const canCancel = active && ['created', 'awb_assigned', 'pickup_scheduled', 'pickup_failed'].includes(shipment.status)
+  // Booked with a courier who has not collected the parcel yet: it can go to another courier.
+  const canChange = active && Boolean(shipment.awb) && ['awb_assigned', 'pickup_scheduled', 'pickup_failed'].includes(shipment.status) && ['paid', 'packed'].includes(orderStatus)
+  const pickupFailed = active && shipment.status === 'pickup_failed'
 
-  const loadRates = () =>
-    run('rates', async () => {
-      const result = await api.admin.courierRates(orderNumber)
-      setCouriers(result.couriers)
-      setWeight(result.weightGrams)
-      setCourierId(result.recommendedCourierId ?? result.couriers[0]?.courierId ?? null)
+  /** Rates for this parcel, preselecting the recommended courier (or the first other than `avoid`). */
+  const fetchRates = async (avoid?: string | null) => {
+    const result = await api.admin.courierRates(orderNumber)
+    const others = result.couriers.filter((c) => c.courierName !== avoid)
+    const recommended = others.find((c) => c.courierId === result.recommendedCourierId)
+    setCouriers(result.couriers)
+    setWeight(result.weightGrams)
+    setCourierId((recommended ?? others[0] ?? result.couriers[0])?.courierId ?? null)
+  }
+
+  const loadRates = () => run('rates', () => fetchRates())
+
+  /** Cancels this booking at the courier, then lists the couriers to book instead. */
+  const changeCourier = () =>
+    run('change', async () => {
+      if (!shipment) return
+      const before = { courierName: shipment.courierName, awb: shipment.awb, pickupFailed: shipment.status === 'pickup_failed' }
+      setShipment((await api.admin.cancelShipment(orderNumber)).shipment)
+      setConfirmChange(false)
+      setReplaced(before)
+      onChanged()
+      await fetchRates(before.courierName)
     })
 
   const book = () =>
@@ -105,6 +129,7 @@ export default function ShipmentPanel({
         })
         setShipment(result.shipment)
         setCouriers(null)
+        setReplaced(null)
         setHasPhone(true)
         onChanged()
       } catch (cause) {
@@ -155,6 +180,12 @@ export default function ShipmentPanel({
         </dl>
       )}
 
+      {pickupFailed && (
+        <p role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          {shipment.courierName ?? 'The courier'} did not pick up this parcel. Change the courier to book another one, or ask Shiprocket to reschedule the pickup.
+        </p>
+      )}
+
       {active && shipment.lastError && (
         <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">Last step failed: {shipment.lastError}</p>
       )}
@@ -172,6 +203,11 @@ export default function ShipmentPanel({
 
       {canBook && (
         <div className="mt-4 space-y-3 rounded-lg bg-[#f9faf7] p-3">
+          {replaced && !active && (
+            <p className="text-xs text-[#1b261b]">
+              The {replaced.courierName ?? 'earlier'} booking{replaced.awb ? ` (AWB ${replaced.awb})` : ''} is cancelled, so its label can no longer be used. Choose another courier below.
+            </p>
+          )}
           {!hasPhone && (
             <label className="block text-[10px] font-mono uppercase tracking-wider text-[#4a584a]">
               Customer mobile (required by couriers)
@@ -193,6 +229,9 @@ export default function ShipmentPanel({
                     <span className="flex items-center gap-2">
                       <input type="radio" name={`courier-${orderNumber}`} checked={courierId === courier.courierId} onChange={() => setCourierId(courier.courierId)} />
                       {courier.courierName}
+                      {replaced && courier.courierName === replaced.courierName && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">{replaced.pickupFailed ? 'Failed to pick up' : 'Booked before'}</span>
+                      )}
                     </span>
                     <span className="text-right text-[#4a584a]">
                       <b className="text-[#1b261b]">{formatINR(courier.rate)}</b>
@@ -222,7 +261,28 @@ export default function ShipmentPanel({
           {shipment.labelUrl && <a href={shipment.labelUrl} target="_blank" rel="noreferrer" className={`${button} bg-[#1b261b] text-white hover:bg-[#4a7333]`}>Download label</a>}
           {shipment.trackingUrl && <a href={shipment.trackingUrl} target="_blank" rel="noreferrer" className={`${button} border border-[#1b261b]/20`}>Courier tracking</a>}
           {shipment.awb && <button onClick={sync} disabled={busy !== null} className={`${button} border border-[#1b261b]/20 hover:border-[#8bb56e]`}>{busy === 'sync' ? 'Syncing…' : 'Refresh tracking'}</button>}
-          {canCancel && <button onClick={cancel} disabled={busy !== null} className={`${button} border border-rose-200 text-rose-700 hover:bg-rose-50`}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel shipment'}</button>}
+          {canChange && !confirmChange && (
+            <button onClick={() => setConfirmChange(true)} disabled={busy !== null} className={`${button} ${pickupFailed ? 'bg-[#4a7333] text-white hover:bg-[#3b5c29]' : 'border border-[#1b261b]/20 hover:border-[#8bb56e]'}`}>
+              Change courier
+            </button>
+          )}
+          {canCancel && !confirmChange && <button onClick={cancel} disabled={busy !== null} className={`${button} border border-rose-200 text-rose-700 hover:bg-rose-50`}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel shipment'}</button>}
+        </div>
+      )}
+
+      {active && canChange && confirmChange && (
+        <div className="mt-4 rounded-lg border border-[#1b261b]/10 bg-[#f9faf7] p-3 text-xs">
+          <p className="text-[#1b261b]">
+            This cancels the {shipment.courierName ?? 'current'} booking{shipment.awb ? ` (AWB ${shipment.awb})` : ''} at Shiprocket, so its label can no longer be used. You then choose another courier and print a new label.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onClick={changeCourier} disabled={busy !== null} className={`${button} bg-[#4a7333] text-white hover:bg-[#3b5c29]`}>
+              {busy === 'change' ? 'Cancelling booking…' : 'Cancel it and choose another'}
+            </button>
+            <button onClick={() => setConfirmChange(false)} disabled={busy !== null} className={`${button} border border-[#1b261b]/20`}>
+              Keep this courier
+            </button>
+          </div>
         </div>
       )}
     </section>

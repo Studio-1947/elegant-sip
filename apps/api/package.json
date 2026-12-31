@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=.env src/db/seed-demo.ts",
     "openapi:emit": "tsx src/openapi-emit.ts",
     "openapi:check": "tsx src/openapi-check.ts",
     "smoke": "tsx src/smoke.ts"
@@ -34,7 +35,7 @@
     "nodemailer": "^10.4.0",
     "pdfkit": "^0.20.1",
     "postgres": "^3.4.9",
-    "sharp": "^0.34.4",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

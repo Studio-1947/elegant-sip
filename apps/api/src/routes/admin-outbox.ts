@@ -46,6 +46,7 @@ export const adminOutboxRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/email-outbox',
     {
+      config: { permission: 'outbox.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Emails waiting for a retry, or given up on',
@@ -68,6 +69,7 @@ export const adminOutboxRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/email-outbox/:id/retry',
     {
+      config: { permission: 'outbox.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Try sending a queued email now',

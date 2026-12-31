@@ -2,23 +2,26 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { adminApi, type AdminCustomer, type AdminCustomerDetail } from '../../lib/adminApi'
 import { formatINR } from '../../lib/currency'
 import { formatDateTime, formatShortDate } from '../../lib/dates'
-import { cardClass, dangerButton, errorText, inputClass, primaryButton, quietButton } from './adminUi'
+import { isStaffRole } from '@elegantsip/shared/permissions'
+import { cardClass, errorText, inputClass, quietButton } from './adminUi'
+import { staffRoleLabel } from './permissions'
 import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
-import { Empty, Spinner } from './ui/controls'
+import { Empty, LoadFailed, Spinner } from './ui/controls'
 
 /* ────────────────────────────────────────────────────────────────────────────
- * Customers — accounts, their orders and addresses, and staff access.
+ * Customers — accounts, their orders and addresses. Staff access is managed
+ * by a Super admin under Settings, Staff.
  * Guest orders have no account; they are found by email in Orders.
  * ──────────────────────────────────────────────────────────────────────────── */
 
-type RoleFilter = '' | 'customer' | 'admin'
+type RoleFilter = '' | 'customer' | 'staff'
 const PAGE = 50
 
 const ROLE_FILTERS: { value: RoleFilter; label: string }[] = [
   { value: '', label: 'All' },
   { value: 'customer', label: 'Customers' },
-  { value: 'admin', label: 'Staff' },
+  { value: 'staff', label: 'Staff' },
 ]
 
 function Badge({ tone, children }: { tone: 'dark' | 'green' | 'amber'; children: string }) {
@@ -27,20 +30,21 @@ function Badge({ tone, children }: { tone: 'dark' | 'green' | 'amber'; children:
 }
 
 export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: string) => void }) {
-  const { toast, confirm } = useFeedback()
+  const { toast } = useFeedback()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [role, setRole] = useState<RoleFilter>('')
   const [offset, setOffset] = useState(0)
-  const [reload, setReload] = useState(0)
   // Tagged with the query it answers, so a slow older response never shows as the current one.
   const [page, setPage] = useState<{ key: string; customers: AdminCustomer[]; total: number } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [detail, setDetail] = useState<AdminCustomerDetail | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<{ key: string; text: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
-  const key = `${q}|${role}|${offset}|${reload}`
+  const key = `${q}|${role}|${offset}`
   const current = page?.key === key ? page : null
+  const failed = failure?.key === key ? failure.text : null
 
   // Debounced search: the list follows the box 300 ms after typing stops.
   useEffect(() => {
@@ -59,12 +63,12 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
         if (!cancelled) setPage({ key, ...result })
       })
       .catch((cause) => {
-        if (!cancelled) toast({ tone: 'error', text: errorText(cause, 'Customers could not be loaded.') })
+        if (!cancelled) setFailure({ key, text: errorText(cause, 'Customers could not be loaded.') })
       })
     return () => {
       cancelled = true
     }
-  }, [key, q, role, offset, toast])
+  }, [key, q, role, offset, attempt])
 
   useEffect(() => {
     if (!openId) return
@@ -83,30 +87,6 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
   }, [openId, toast])
 
   const shown = detail && detail.id === openId ? detail : null
-
-  const changeRole = async (customer: AdminCustomerDetail) => {
-    const giving = customer.role !== 'admin'
-    const ok = await confirm({
-      title: giving ? `Give ${customer.name} staff access?` : `Remove staff access from ${customer.name}?`,
-      body: giving
-        ? `${customer.email} will be able to open the staff page: see every order and customer, change prices and stock, cancel orders and issue refunds. Ask them to turn on two-step sign-in.`
-        : `${customer.email} will lose the staff page at once. Their customer account and orders stay as they are.`,
-      confirmLabel: giving ? 'Give staff access' : 'Remove staff access',
-      danger: true,
-    })
-    if (!ok) return
-    setBusy(true)
-    try {
-      const result = await adminApi.setRole(customer.id, giving ? 'admin' : 'customer')
-      setDetail({ ...customer, role: result.role })
-      setReload((n) => n + 1)
-      toast({ tone: 'ok', title: giving ? 'Staff access given' : 'Staff access removed', text: `${customer.name} (${customer.email}).` })
-    } catch (cause) {
-      toast({ tone: 'error', text: errorText(cause, 'Staff access could not be changed.') })
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <section>
@@ -132,7 +112,15 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
       </div>
       <p className="mb-4 text-xs text-[#4a584a]">Guest checkouts have no account. Find those orders by email in Orders.</p>
 
-      {!current ? (
+      {failed && !current ? (
+        <LoadFailed
+          text={failed}
+          onRetry={() => {
+            setFailure(null)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      ) : !current ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="skeleton h-16 rounded-2xl" />
@@ -157,8 +145,8 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2">
                       <b className="text-sm text-[#1b261b]">{c.name}</b>
-                      {c.role === 'admin' && <Badge tone="dark">Staff</Badge>}
-                      {c.role === 'admin' && (c.mfaEnabled ? <Badge tone="green">2FA on</Badge> : <Badge tone="amber">No 2FA</Badge>)}
+                      {isStaffRole(c.role) && <Badge tone="dark">{staffRoleLabel(c.role)!}</Badge>}
+                      {isStaffRole(c.role) && (c.mfaEnabled ? <Badge tone="green">2FA on</Badge> : <Badge tone="amber">No 2FA</Badge>)}
                     </span>
                     <span className="mt-1 block truncate text-xs text-[#4a584a]">
                       {c.email}
@@ -199,16 +187,8 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
         open={openId !== null}
         onClose={() => setOpenId(null)}
         size="lg"
-        eyebrow={shown?.role === 'admin' ? 'Staff account' : 'Customer'}
+        eyebrow={staffRoleLabel(shown?.role) ?? 'Customer'}
         title={shown?.name ?? 'Loading…'}
-        footer={
-          shown ? (
-            <button disabled={busy} onClick={() => void changeRole(shown)} className={shown.role === 'admin' ? dangerButton : primaryButton}>
-              {busy ? <Spinner className="h-3.5 w-3.5" /> : null}
-              {shown.role === 'admin' ? 'Remove staff access' : 'Give staff access'}
-            </button>
-          ) : undefined
-        }
       >
         {!shown ? (
           <div className="grid place-items-center py-10 text-[#4a7333]">
@@ -230,7 +210,7 @@ export default function CustomersPanel({ onOpenOrder }: { onOpenOrder: (number: 
               <p>
                 <b>{shown.orderCount}</b> paid order{shown.orderCount === 1 ? '' : 's'}, <b>{formatINR(shown.totalSpent)}</b>
               </p>
-              {shown.role === 'admin' && <p className="text-xs text-[#4a584a]">Two-step sign-in: {shown.mfaEnabled ? 'on' : 'off (ask them to turn it on)'}</p>}
+              {isStaffRole(shown.role) && <p className="text-xs text-[#4a584a]">Two-step sign-in: {shown.mfaEnabled ? 'on' : 'off (ask them to turn it on)'}</p>}
             </section>
 
             <section className="rounded-2xl bg-white p-4 ring-1 ring-[#1b261b]/[0.07]">

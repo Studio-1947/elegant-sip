@@ -39,6 +39,7 @@ export const adminInventoryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/stock',
     {
+      config: { permission: 'inventory.update' },
       schema: {
         tags: ['Admin'],
         summary: 'Adjust stock',
@@ -93,6 +94,7 @@ export const adminInventoryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/stock/low',
     {
+      config: { permission: 'inventory.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Low-stock variants of teas on sale, for the staff dashboard',
@@ -117,6 +119,7 @@ export const adminInventoryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/inventory',
     {
+      config: { permission: 'inventory.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Every pack with its stock',
@@ -198,6 +201,7 @@ export const adminInventoryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/stock/ledger',
     {
+      config: { permission: 'inventory.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Stock history',

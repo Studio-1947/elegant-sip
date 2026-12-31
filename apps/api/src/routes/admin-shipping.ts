@@ -40,6 +40,7 @@ export const adminShippingRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/orders/:number/shipment',
     {
+      config: { permission: 'shipments.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Courier shipment for an order',
@@ -71,6 +72,7 @@ export const adminShippingRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/orders/:number/shipment/couriers',
     {
+      config: { permission: 'shipments.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Courier options and rates for this parcel',
@@ -100,6 +102,7 @@ export const adminShippingRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/orders/:number/shipment',
     {
+      config: { permission: 'shipments.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Book the courier',
@@ -119,6 +122,7 @@ export const adminShippingRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/orders/:number/shipment/sync',
     {
+      config: { permission: 'shipments.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Refresh tracking from the courier',
@@ -132,6 +136,7 @@ export const adminShippingRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/orders/:number/shipment/cancel',
     {
+      config: { permission: 'shipments.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Cancel a shipment before pickup',

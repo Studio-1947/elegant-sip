@@ -24,6 +24,7 @@ export const adminSettingsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/settings',
     {
+      config: { permission: 'settings.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Shop-wide settings',
@@ -36,6 +37,7 @@ export const adminSettingsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/settings',
     {
+      config: { permission: 'settings.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Change shop-wide settings',

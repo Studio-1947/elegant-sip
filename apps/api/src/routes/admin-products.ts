@@ -67,6 +67,7 @@ export const adminProductRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/products',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Add a product',
@@ -184,6 +185,7 @@ export const adminProductRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/products/:slug',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Edit a product',
@@ -252,6 +254,7 @@ export const adminProductRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/products/:slug/variants',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Add a variant',
@@ -303,6 +306,7 @@ export const adminProductRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/products/:slug/variants/:size',
     {
+      config: { permission: 'products.edit' },
       schema: {
         tags: ['Admin'],
         summary: 'Change a variant price or packed weight',

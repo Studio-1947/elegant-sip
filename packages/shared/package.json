@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./money": "./src/money.ts",
-    "./schemas": "./src/schemas/index.ts"
+    "./permissions": "./src/permissions.ts",
+    "./schemas": "./src/schemas/index.ts",
+    "./indianStates": "./src/indianStates.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

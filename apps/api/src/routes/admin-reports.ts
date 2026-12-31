@@ -6,6 +6,7 @@ import { db } from '../db/client.js'
 import { invoices, orderItems, orders, refunds } from '../db/schema-commerce.js'
 import { ApiError } from '../lib/problem.js'
 import { dayEnd, dayStart } from './admin-orders.js'
+import { campaignSql, mediumSql, sourceKeySql, sourceLabelSql } from '../lib/insights/metrics.js'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Admin — sales report.
@@ -23,6 +24,7 @@ export const adminReportRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/reports/sales',
     {
+      config: { permission: 'reports.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Sales, refunds, GST and best sellers for a period',
@@ -64,7 +66,7 @@ export const adminReportRoutes: FastifyPluginAsyncZod = async (app) => {
       const paidInPeriod = and(isNotNull(orders.paidAt), gte(orders.paidAt, start), lt(orders.paidAt, end))
       const [paid, [refunded], [gst], top] = await Promise.all([
         db
-          .select({ id: orders.id, paidAt: orders.paidAt, status: orders.status, attribution: orders.attribution, subtotal: orders.subtotal, discount: orders.discount, shippingFee: orders.shippingFee, tax: orders.tax, total: orders.total })
+          .select({ id: orders.id, paidAt: orders.paidAt, subtotal: orders.subtotal, discount: orders.discount, shippingFee: orders.shippingFee, tax: orders.tax, total: orders.total })
           .from(orders)
           .where(paidInPeriod),
         db
@@ -115,21 +117,22 @@ export const adminReportRoutes: FastifyPluginAsyncZod = async (app) => {
         }
       }
 
-      // Sales by source: utm_source, else the ad platform clicked, else the referring site.
-      const sources = new Map<string, { source: string; medium: string | null; campaign: string | null; orders: number; revenue: number }>()
-      for (const o of paid) {
-        if (o.status === 'cancelled') continue
-        const a = o.attribution
-        const source = a?.source || (a?.click === 'meta' ? 'facebook' : a?.click === 'google' ? 'google' : '') || a?.referrer || 'Direct or unknown'
-        const medium = a?.medium || (a?.click ? 'paid' : a?.referrer && !a?.source ? 'referral' : null)
-        const campaign = a?.campaign || null
-        const key = JSON.stringify([source.toLowerCase(), medium?.toLowerCase() ?? null, campaign?.toLowerCase() ?? null])
-        const row = sources.get(key) ?? { source, medium, campaign, orders: 0, revenue: 0 }
-        row.orders += 1
-        row.revenue += o.total
-        sources.set(key, row)
-      }
-      const bySource = [...sources.values()].sort((x, y) => y.revenue - x.revenue || y.orders - x.orders).slice(0, 25)
+      // Sales by source, defined once in lib/insights/metrics.ts so Insights and this report agree.
+      const sourceKey = sql`lower(coalesce(${mediumSql}, ''))`
+      const campaignKey = sql`lower(coalesce(${campaignSql}, ''))`
+      const bySource = await db
+        .select({
+          source: sql<string>`min(${sourceLabelSql})`,
+          medium: sql<string | null>`min(${mediumSql})`,
+          campaign: sql<string | null>`min(${campaignSql})`,
+          orders: sql<number>`count(*)::int`,
+          revenue: sql<number>`coalesce(sum(${orders.total}), 0)::int`,
+        })
+        .from(orders)
+        .where(and(paidInPeriod, ne(orders.status, 'cancelled')))
+        .groupBy(sourceKeySql, sourceKey, campaignKey)
+        .orderBy(desc(sql`sum(${orders.total})`), desc(sql`count(*)`))
+        .limit(25)
 
       return {
         from,

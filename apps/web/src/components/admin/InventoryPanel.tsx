@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { adminApi, downloadCsv, today, type InventoryRow } from '../../lib/adminApi'
 import { formatINR } from '../../lib/currency'
 import { cardClass, errorText, inputClass, quietButton } from './adminUi'
 import { AdjustStock, StockHistory, WeightEditor } from './InventoryDialogs'
 import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
-import { Empty, Spinner, Switch } from './ui/controls'
+import { Empty, LoadFailed, Spinner, Switch } from './ui/controls'
+import { useCan } from './permissions'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Inventory — every pack of every tea in one list: what can be sold, what
@@ -17,10 +18,18 @@ import { Empty, Spinner, Switch } from './ui/controls'
 const keyOf = (r: { productSlug: string; size: string }) => `${r.productSlug}::${r.size}`
 
 export default function InventoryPanel() {
+  const can = useCan()
+  const canExport = can('data.export')
+  const canEditProducts = can('products.edit')
   const { toast } = useFeedback()
   const [rows, setRows] = useState<InventoryRow[]>([])
   const [threshold, setThreshold] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState<string | null>(null)
+  const shownRows = useRef(false)
+  useEffect(() => {
+    shownRows.current = rows.length > 0
+  }, [rows])
   const [search, setSearch] = useState('')
   const [lowOnly, setLowOnly] = useState(false)
   const [hideRetired, setHideRetired] = useState(true)
@@ -35,8 +44,14 @@ export default function InventoryPanel() {
         .then((r) => {
           setRows(r.variants)
           setThreshold(r.threshold)
+          setFailed(null)
         })
-        .catch((cause) => toast({ tone: 'error', text: errorText(cause, 'Inventory could not be loaded.') }))
+        // With nothing on screen yet the failure takes the list's place; otherwise the list stays and a toast says so.
+        .catch((cause) => {
+          const text = errorText(cause, 'Inventory could not be loaded.')
+          if (shownRows.current) toast({ tone: 'error', text })
+          else setFailed(text)
+        })
         .finally(() => setLoading(false)),
     [toast],
   )
@@ -96,7 +111,7 @@ export default function InventoryPanel() {
         </p>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setHistory({ row: null })} className={quietButton}>Stock history</button>
-          <button onClick={exportCsv} disabled={shown.length === 0} className={quietButton}>Export CSV</button>
+          {canExport && <button onClick={exportCsv} disabled={shown.length === 0} className={quietButton}>Export CSV</button>}
           <button onClick={reload} disabled={loading} className={quietButton}>
             {loading ? <Spinner className="h-3.5 w-3.5" /> : '↻'} Reload
           </button>
@@ -116,7 +131,9 @@ export default function InventoryPanel() {
         </span>
       </div>
 
-      {loading && rows.length === 0 ? (
+      {failed && rows.length === 0 && !loading ? (
+        <LoadFailed text={failed} onRetry={reload} />
+      ) : loading && rows.length === 0 ? (
         <div className="space-y-2">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton h-14 rounded-2xl" />)}</div>
       ) : shown.length === 0 ? (
         <div className={cardClass}><Empty title={rows.length ? 'Nothing matches these filters' : 'No packs yet'} /></div>
@@ -141,7 +158,7 @@ export default function InventoryPanel() {
                   <span className="text-sm text-[#4a584a] md:text-right"><span className="text-[10px] md:hidden">Held </span>{r.held || '—'}</span>
                   <span className="text-right text-sm text-[#4a584a]">
                     <span className="text-[10px] md:hidden">Weight </span>{r.weightGrams} g
-                    {!r.weightIsSet && <span className="block text-[9px] uppercase tracking-wider text-[#4a584a]/70">from label</span>}
+                    {!r.weightIsSet && <span className="block text-[10px] uppercase tracking-wider text-[#4a584a]">from label</span>}
                   </span>
                   <span className="flex flex-wrap gap-1">
                     {r.low && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Low</span>}
@@ -150,7 +167,8 @@ export default function InventoryPanel() {
                   </span>
                   <span className="col-span-2 flex flex-wrap justify-end gap-1.5 md:col-span-1">
                     <button onClick={() => setAdjusting(r)} className={quietButton}>Adjust…</button>
-                    <button onClick={() => setWeighing(weighing === keyOf(r) ? null : keyOf(r))} className={quietButton}>Weight…</button>
+                    {/* Pack weight is product data, changed by whoever can edit products. */}
+                    {canEditProducts && <button onClick={() => setWeighing(weighing === keyOf(r) ? null : keyOf(r))} className={quietButton}>Weight…</button>}
                     <button onClick={() => setHistory({ row: r })} className={quietButton}>History</button>
                   </span>
                 </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Product } from '@elegantsip/shared'
 import { ApiClientError, api, type AdminGarden, type AdminGardenInput } from '../../lib/api'
 import { forgetLiveGardens } from '../../lib/useGardens'
+import { useCan } from './permissions'
 
 /* Mirrors the API's limits so most mistakes are caught before a round trip. */
 const IMAGE_PATH = /^\/(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9/_.-]*\.webp$/
@@ -63,6 +64,8 @@ const label = 'block text-[10px] font-mono uppercase tracking-wider text-[#4a584
  * never overwrites what is saved here.
  */
 export default function GardenEditor() {
+  // Managers can read gardens; changing them is for whoever can edit products.
+  const editable = useCan()('products.edit')
   const [gardens, setGardens] = useState<AdminGarden[] | null>(null)
   const [catalogue, setCatalogue] = useState<Product[]>([])
   /** The garden being edited, or 'new'. */
@@ -205,7 +208,7 @@ export default function GardenEditor() {
               </button>
             ))
           )}
-          {gardens !== null && (
+          {gardens !== null && editable && (
             <button type="button" onClick={() => open('new')} className="rounded-lg border border-dashed border-[#1b261b]/25 px-3 py-2 text-left text-sm hover:border-[#8bb56e]">
               + Add a garden
             </button>
@@ -222,6 +225,7 @@ export default function GardenEditor() {
               void save()
             }}
           >
+            <fieldset disabled={!editable} className="contents">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className={label}>
                 Name
@@ -314,6 +318,7 @@ export default function GardenEditor() {
                   </button>
                 ))}
             </div>
+            </fieldset>
           </form>
         )}
       </div>

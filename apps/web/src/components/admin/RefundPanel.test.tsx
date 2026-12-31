@@ -10,6 +10,10 @@ vi.mock('../../lib/api', async (importOriginal) => ({ ...(await importOriginal<t
 
 import RefundPanel, { parseRefundAmount } from './RefundPanel'
 
+/* Signed in as a Super admin unless a test says otherwise. */
+const auth = vi.hoisted(() => ({ role: 'admin' as 'admin' | 'manager' }))
+vi.mock('../AuthContext', () => ({ useAuth: () => ({ user: { role: auth.role } }) }))
+
 const ledger = (overrides: Partial<AdminRefundLedger> = {}): AdminRefundLedger => ({
   captured: 130_000,
   refunded: 0,
@@ -34,6 +38,7 @@ const processed = {
 }
 
 beforeEach(() => {
+  auth.role = 'admin'
   api.adminRefunds.get.mockReset()
   api.adminRefunds.create.mockReset()
   api.admin.updateOrder.mockReset()
@@ -124,5 +129,13 @@ describe('RefundPanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel order' }))
     await waitFor(() => expect(api.admin.updateOrder).toHaveBeenCalledWith('ES-1', { status: 'cancelled' }))
     expect(screen.queryByRole('button', { name: 'Review refund' })).toBeNull()
+  })
+
+  it('shows a manager the refund history but no way to issue one', async () => {
+    auth.role = 'manager'
+    render(<RefundPanel orderNumber="ES-1" onChanged={() => {}} />)
+    expect(await screen.findByText(/Ask a Super admin to issue it/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Review refund' })).toBeNull()
+    expect(api.adminRefunds.create).not.toHaveBeenCalled()
   })
 })

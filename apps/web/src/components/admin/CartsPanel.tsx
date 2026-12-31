@@ -3,9 +3,8 @@ import { adminApi, type AdminCart, type AdminCartPage, type CartStatus } from '.
 import { formatINR } from '../../lib/currency'
 import { formatDateTime } from '../../lib/dates'
 import { cardClass, errorText, quietButton } from './adminUi'
-import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
-import { Empty, Spinner } from './ui/controls'
+import { Empty, LoadFailed, Spinner } from './ui/controls'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Carts — what shoppers put in their cart, and whether it became a paid order.
@@ -36,16 +35,18 @@ const value = (cart: AdminCart) => cart.order?.total ?? cart.subtotal
 const whatsapp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}`
 
 export default function CartsPanel({ onOpenOrder }: { onOpenOrder: (number: string) => void }) {
-  const { toast } = useFeedback()
   const [status, setStatus] = useState<'' | CartStatus>('abandoned')
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30)
   const [offset, setOffset] = useState(0)
   // Tagged with the query it answers, so a slow older response never shows as the current one.
   const [page, setPage] = useState<(AdminCartPage & { key: string }) | null>(null)
   const [open, setOpen] = useState<AdminCart | null>(null)
+  const [failure, setFailure] = useState<{ key: string; text: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   const key = `${status}|${days}|${offset}`
   const current = page?.key === key ? page : null
+  const failed = failure?.key === key ? failure.text : null
   const summary = current?.summary ?? page?.summary ?? null
 
   useEffect(() => {
@@ -56,12 +57,12 @@ export default function CartsPanel({ onOpenOrder }: { onOpenOrder: (number: stri
         if (!cancelled) setPage({ key, ...result })
       })
       .catch((cause) => {
-        if (!cancelled) toast({ tone: 'error', text: errorText(cause, 'Carts could not be loaded.') })
+        if (!cancelled) setFailure({ key, text: errorText(cause, 'Carts could not be loaded.') })
       })
     return () => {
       cancelled = true
     }
-  }, [key, status, days, offset, toast])
+  }, [key, status, days, offset, attempt])
 
   const choose = (next: '' | CartStatus) => {
     setStatus(next)
@@ -124,7 +125,15 @@ export default function CartsPanel({ onOpenOrder }: { onOpenOrder: (number: stri
         Guests are named once they reach an order; until then only the cart is known. Carts with no order are deleted after 90 days.
       </p>
 
-      {!current ? (
+      {failed && !current ? (
+        <LoadFailed
+          text={failed}
+          onRetry={() => {
+            setFailure(null)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      ) : !current ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="skeleton h-16 rounded-2xl" />

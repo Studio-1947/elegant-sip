@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { adminApi, downloadCsv, today, type SalesReport } from '../../lib/adminApi'
+import { PRESETS, rangeFor, type Preset, type Range } from './dateRanges'
 import { formatINR } from '../../lib/currency'
 import { cardClass, errorText, inputClass, labelClass, quietButton } from './adminUi'
 import { useFeedback } from './ui/Feedback'
@@ -8,43 +9,6 @@ import { Empty, Spinner } from './ui/controls'
 /* ────────────────────────────────────────────────────────────────────────────
  * Reports — sales, refunds, GST and best sellers for a period (India days).
  * ──────────────────────────────────────────────────────────────────────────── */
-
-type Preset = 'today' | '7d' | '30d' | 'month' | 'last-month' | 'fy' | 'custom'
-type Range = { from: string; to: string }
-
-const PRESETS: { value: Exclude<Preset, 'custom'>; label: string }[] = [
-  { value: 'today', label: 'Today' },
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: 'month', label: 'This month' },
-  { value: 'last-month', label: 'Last month' },
-  { value: 'fy', label: 'This financial year' },
-]
-
-const pad = (n: number) => String(n).padStart(2, '0')
-const lastDayOf = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate()
-
-function rangeFor(preset: Exclude<Preset, 'custom'>): Range {
-  const now = today()
-  const [y, m] = now.split('-').map(Number)
-  switch (preset) {
-    case 'today':
-      return { from: now, to: now }
-    case '7d':
-      return { from: today(-6), to: now }
-    case '30d':
-      return { from: today(-29), to: now }
-    case 'month':
-      return { from: `${y}-${pad(m)}-01`, to: now }
-    case 'last-month': {
-      const [ly, lm] = m === 1 ? [y - 1, 12] : [y, m - 1]
-      return { from: `${ly}-${pad(lm)}-01`, to: `${ly}-${pad(lm)}-${pad(lastDayOf(ly, lm))}` }
-    }
-    case 'fy':
-      // Indian financial year: 1 April to 31 March. Up to today, so never more than 366 days.
-      return { from: `${m >= 4 ? y : y - 1}-04-01`, to: now }
-  }
-}
 
 function Tile({ label, value, hint, index }: { label: string; value: string; hint?: string; index: number }) {
   return (

@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ApiClientError, api, type LoginResult, type SessionUser } from '../lib/api'
+import type { UserRole } from '@elegantsip/shared'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ApiClientError, SESSION_ENDED_EVENT, api, type LoginResult, type SessionUser } from '../lib/api'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Authentication.
@@ -14,7 +15,8 @@ export interface User {
   id: string
   name: string
   email: string
-  role: 'customer' | 'admin'
+  /** Effective role; deactivated staff read as `customer`. */
+  role: UserRole
   emailVerified: boolean
   /** WhatsApp-only accounts carry stand-in email/name values that must not reach an order. */
   emailIsPlaceholder: boolean
@@ -82,6 +84,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session)
       setLoading(false)
     })
+  }, [])
+
+  /* A request was refused as signed out while this page thinks someone is
+     signed in: ask the server once. Only its answer signs the page out, so a
+     network blip never does. */
+  const signedIn = useRef(false)
+  useEffect(() => {
+    signedIn.current = user !== null
+  }, [user])
+  useEffect(() => {
+    let checking = false
+    const onEnded = () => {
+      if (!signedIn.current || checking) return
+      checking = true
+      api.auth
+        .me()
+        .then(({ user: session }) => setUser(session ? toUser(session) : null))
+        .catch((cause) => {
+          if (cause instanceof ApiClientError && cause.status === 401) setUser(null)
+        })
+        .finally(() => {
+          checking = false
+        })
+    }
+    window.addEventListener(SESSION_ENDED_EVENT, onEnded)
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, onEnded)
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {

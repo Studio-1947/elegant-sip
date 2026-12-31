@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 /* Small admin controls: an animated on/off switch, a segmented tab bar, a spinner. */
 
@@ -44,13 +44,28 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void
   items: { value: T; label: string; badge?: number }[]
 }) {
+  /* Each tab is as wide as its label (at least an equal share), so a long row
+     scrolls sideways on a phone instead of squashing labels into each other.
+     The highlight is measured from the active tab rather than assumed equal. */
+  const list = useRef<HTMLDivElement>(null)
+  const [mark, setMark] = useState<{ left: number; width: number } | null>(null)
   const index = Math.max(0, items.findIndex((i) => i.value === value))
+  const labels = items.map((i) => `${i.label}${i.badge ?? ''}`).join('|')
+  useLayoutEffect(() => {
+    const measure = () => {
+      const button = list.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index]
+      if (button) setMark({ left: button.offsetLeft, width: button.offsetWidth })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [index, labels])
   return (
-    <div role="tablist" className="relative inline-grid rounded-2xl bg-[#1b261b]/[0.06] p-1" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <div ref={list} role="tablist" className="relative inline-grid rounded-2xl bg-[#1b261b]/[0.06] p-1" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(max-content, 1fr))` }}>
       <span
         aria-hidden="true"
-        className="absolute bottom-1 top-1 rounded-xl bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-[cubic-bezier(0.3,1.2,0.5,1)]"
-        style={{ width: `calc((100% - 0.5rem) / ${items.length})`, left: '0.25rem', transform: `translateX(${index * 100}%)` }}
+        className={`absolute bottom-1 top-1 left-0 rounded-xl bg-white shadow-sm ring-1 ring-black/5 transition-[transform,width] duration-300 ease-[cubic-bezier(0.3,1.2,0.5,1)] motion-reduce:transition-none ${mark ? '' : 'opacity-0'}`}
+        style={{ width: mark?.width ?? 0, transform: `translateX(${mark?.left ?? 0}px)` }}
       />
       {items.map((item) => (
         <button
@@ -82,6 +97,18 @@ export function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
 }
 
 /** Empty state with a soft icon, used by every list. */
+/** A list that could not be loaded: says why, in place of the list, with a way to try again. */
+export function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+      <span>{text}</span>
+      <button type="button" onClick={onRetry} className="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-800 ring-1 ring-rose-200 transition hover:bg-rose-100">
+        Try again
+      </button>
+    </div>
+  )
+}
+
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="adm-rise flex flex-col items-center px-6 py-14 text-center">

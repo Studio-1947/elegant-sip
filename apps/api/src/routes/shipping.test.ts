@@ -179,7 +179,9 @@ describe('fulfilment helpers', () => {
       ['MANIFEST GENERATED', 'pickup_scheduled'],
       ['OUT FOR PICKUP', 'pickup_scheduled'],
       ['PICKUP RESCHEDULED', 'pickup_scheduled'],
-      ['PICKUP EXCEPTION', 'exception'],
+      ['PICKUP EXCEPTION', 'pickup_failed'],
+      ['PICKUP ERROR', 'pickup_failed'],
+      ['FAILED PICKUP', 'pickup_failed'],
       ['PICKED UP', 'in_transit'],
       ['SHIPPED', 'in_transit'],
       ['IN TRANSIT', 'in_transit'],
@@ -216,6 +218,16 @@ describe('fulfilment helpers', () => {
     expect(nextShipmentStatus('rto', 'out_for_delivery')).toBe('rto')
     expect(nextShipmentStatus('rto', 'delivered')).toBe('rto')
     expect(nextShipmentStatus('rto', normaliseCourierStatus('RTO DELIVERED'))).toBe('rto')
+  })
+
+  it('takes a pickup failure only before the courier has the parcel', () => {
+    expect(nextShipmentStatus('pickup_scheduled', 'pickup_failed')).toBe('pickup_failed')
+    expect(nextShipmentStatus('pickup_failed', 'pickup_scheduled')).toBe('pickup_scheduled')
+    expect(nextShipmentStatus('pickup_failed', 'in_transit')).toBe('in_transit')
+    // A late report never makes a collected parcel look uncollected (and so cancellable).
+    expect(nextShipmentStatus('in_transit', 'pickup_failed')).toBe('in_transit')
+    expect(nextShipmentStatus('out_for_delivery', 'pickup_failed')).toBe('out_for_delivery')
+    expect(nextShipmentStatus('exception', 'pickup_failed')).toBe('exception')
   })
 
   it('quotes on volumetric weight and numbers rebookings', () => {
@@ -363,6 +375,37 @@ describe('courier shipments', () => {
     const rebooked = (await admin('POST', `/v1/admin/orders/${number}/shipment`, {})).json().shipment
     expect(rebooked.awb).not.toBe(first.awb)
     expect(rebooked.status).toBe('pickup_scheduled')
+  })
+
+  it('moves a parcel the courier failed to pick up to another courier', async () => {
+    if (!available) return
+    const number = await paidOrder('9830012345')
+    const first = (await book(number, { courierId: 1 })).json().shipment
+    expect(first.courierName).toBe('Fake Surface')
+
+    const reported = await courierWebhook({ awb: first.awb, current_status: 'PICKUP EXCEPTION', current_timestamp: '2026-11-06 10:00:00' })
+    expect(reported.json().status).toBe('pickup_failed')
+    expect(emailsMatching(new RegExp(`Courier problem with order ${number}`), env.CONTACT_INBOX)).toHaveLength(1)
+    // The customer is not told about it; the parcel simply has not left yet.
+    expect((await customerView(number)).shipment.status).toBe('pickup_failed')
+
+    expect((await admin('POST', `/v1/admin/orders/${number}/shipment/cancel`)).json().shipment.status).toBe('cancelled')
+    const second = (await book(number, { courierId: 2 })).json().shipment
+    expect(second.courierName).toBe('Fake Air')
+    expect(second.awb).not.toBe(first.awb)
+    expect(second.status).toBe('pickup_scheduled')
+    const order = await db.query.orders.findFirst({ where: eq(orders.number, number) })
+    expect([order?.status, order?.trackingNumber, order?.trackingCarrier]).toEqual(['packed', second.awb, 'Fake Air'])
+  })
+
+  it('refuses to cancel or move a parcel the courier already has', async () => {
+    if (!available) return
+    const number = await paidOrder('9830012345')
+    const { shipment } = (await book(number)).json()
+    await courierWebhook({ awb: shipment.awb, current_status: 'UNDELIVERED', current_timestamp: '2026-11-06 10:00:00' })
+    const res = await admin('POST', `/v1/admin/orders/${number}/shipment/cancel`)
+    expect(res.statusCode).toBe(409)
+    expect(res.json().type).toBe('shipment_in_transit')
   })
 
   it('refuses to ship an unpaid order', async () => {

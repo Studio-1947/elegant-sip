@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import Redis from 'ioredis'
+import type { UserRole } from '@elegantsip/shared'
 import { env } from '../env.js'
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -50,8 +51,16 @@ export async function pingRedis(timeoutMs = 1_000): Promise<boolean> {
 export interface SessionData {
   userId: string
   email: string
-  role: 'customer' | 'admin'
+  /** The role at sign-in. A hint only: access checks read the database (lib/staff.ts). */
+  role: UserRole
+  /** Epoch ms of the last staff (/admin) request; see touchStaffSession. */
+  staffSeenAt?: number
 }
+
+/** A staff session left unused in the admin this long is ended, whatever its 30-day expiry. */
+export const STAFF_IDLE_SECONDS = 60 * 60 * 12
+/** How stale the stamp may get before it is written again, so a busy page is not a Redis write per request. */
+const STAFF_SEEN_WRITE_EVERY_MS = 60_000
 
 const keyFor = (token: string) => `session:${createHash('sha256').update(token).digest('hex')}`
 
@@ -70,6 +79,25 @@ export async function readSession(token: string | undefined): Promise<SessionDat
   } catch {
     return null
   }
+}
+
+/**
+ * Called on every staff request. Ends a session idle in the admin for longer
+ * than STAFF_IDLE_SECONDS and returns false; otherwise stamps it and returns
+ * true. A session with no stamp yet (one from sign-in, or from before this
+ * rule) starts its clock now.
+ */
+export async function touchStaffSession(token: string | undefined, data: SessionData, now = Date.now()): Promise<boolean> {
+  if (!token) return false
+  if (data.staffSeenAt !== undefined && now - data.staffSeenAt > STAFF_IDLE_SECONDS * 1000) {
+    await destroySession(token)
+    return false
+  }
+  if (data.staffSeenAt === undefined || now - data.staffSeenAt > STAFF_SEEN_WRITE_EVERY_MS) {
+    // KEEPTTL: the stamp never extends the session's own expiry. XX: a session ended meanwhile stays ended.
+    await redis.set(keyFor(token), JSON.stringify({ ...data, staffSeenAt: now }), 'KEEPTTL', 'XX')
+  }
+  return true
 }
 
 export async function destroySession(token: string | undefined): Promise<void> {

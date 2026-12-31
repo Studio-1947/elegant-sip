@@ -135,8 +135,9 @@ export const cartRoutes: FastifyPluginAsyncZod = async (app) => {
 /* ── Staff ────────────────────────────────────────────────────────────────── */
 
 // The threshold is written into the SQL (it is a constant, not input) so the
-// same expression can be both selected and grouped by.
-const statusSql = sql<CartStatus>`case
+// same expression can be both selected and grouped by. Shared with Insights,
+// so both pages call the same carts abandoned. Needs `orders` left-joined.
+export const cartStatusSql = sql<CartStatus>`case
   when ${orders.paidAt} is not null then 'ordered'
   when ${orders.status} = 'pending_payment' then 'active'
   when ${orders.status} = 'cancelled' then 'payment_abandoned'
@@ -164,6 +165,7 @@ export const adminCartRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/carts',
     {
+      config: { permission: 'carts.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Shopping carts, including abandoned ones',
@@ -198,13 +200,13 @@ export const adminCartRoutes: FastifyPluginAsyncZod = async (app) => {
       // Something was in the cart, or it became an order.
       const hasContents = sql`(${carts.itemCount} > 0 or ${carts.orderId} is not null)`
       const where: SQL[] = [hasContents, since]
-      if (status) where.push(sql`${statusSql} = ${status}`)
+      if (status) where.push(sql`${cartStatusSql} = ${status}`)
 
       const [rows, [{ total }], grouped] = await Promise.all([
         db
           .select({
             cart: carts,
-            status: statusSql,
+            status: cartStatusSql,
             userName: users.name,
             userEmail: users.email,
             userPhone: users.phone,
@@ -229,14 +231,14 @@ export const adminCartRoutes: FastifyPluginAsyncZod = async (app) => {
           .where(and(...where)),
         db
           .select({
-            status: statusSql,
+            status: cartStatusSql,
             n: sql<number>`count(*)::int`,
             value: sql<number>`coalesce(sum(coalesce(${orders.total}, ${carts.subtotal})), 0)::int`,
           })
           .from(carts)
           .leftJoin(orders, eq(carts.orderId, orders.id))
           .where(and(hasContents, since))
-          .groupBy(statusSql),
+          .groupBy(cartStatusSql),
       ])
 
       const counts = { active: 0, abandoned: 0, payment_abandoned: 0, ordered: 0 }

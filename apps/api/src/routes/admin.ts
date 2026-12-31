@@ -2,10 +2,12 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import type { FastifyBaseLogger } from 'fastify'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
-import { paiseSchema, problemSchema } from '@elegantsip/shared'
+import { STAFF_ROLE_LABEL, can, paiseSchema, problemSchema, rolesWith, type Permission } from '@elegantsip/shared'
+import { activeStaffRole } from '../lib/staff.js'
+import { SESSION_COOKIE, touchStaffSession } from '../lib/sessions.js'
 import { db } from '../db/client.js'
 import { productVariants } from '../db/schema.js'
-import { adminAuditEvents, orders, returnRequests, shipments, stockLedger, users } from '../db/schema-commerce.js'
+import { adminAuditEvents, orders, returnRequests, shipments, stockLedger } from '../db/schema-commerce.js'
 import { releaseOrderHoldings } from './orders.js'
 import { ApiError } from '../lib/problem.js'
 import { adminProductRoutes } from './admin-products.js'
@@ -29,6 +31,8 @@ import { adminInventoryRoutes } from './admin-inventory.js'
 import { adminCustomerRoutes } from './admin-customers.js'
 import { adminReportRoutes } from './admin-reports.js'
 import { adminCartRoutes } from './carts.js'
+import { adminStaffRoutes } from './admin-staff.js'
+import { adminInsightRoutes } from './admin-insights.js'
 
 /** The status changes staff may make by hand. Anything else is a 409. */
 const STAFF_TRANSITIONS: Record<string, readonly string[]> = {
@@ -84,22 +88,44 @@ async function cancelOrderAndRelease(
  * shop: the order queue, stock, prices, review moderation. It is part of the
  * storefront rather than a separate admin application to build and secure.
  *
- * Every route in this plugin is behind requireAdmin via a hook, so a new route
- * added here cannot accidentally ship unauthenticated.
+ * Every route in this plugin is behind the permission hook below: it must
+ * declare config.permission (or the server refuses to start), and the caller's
+ * live role must hold it in packages/shared/src/permissions.ts.
  * ──────────────────────────────────────────────────────────────────────────── */
 
+/** Every staff route and the permission it declared, filled as routes register. Read by the permission tests. */
+export const adminRouteRegistry = new Map<string, Permission>()
+
 export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
+  /* Deny by default: every route registered in this plugin (and the plugins it
+     registers) is a staff route, and one that forgot to say what it needs must
+     not boot. */
+  app.addHook('onRoute', (route) => {
+    const permission = route.config?.permission
+    if (!permission) throw new Error(`${route.method} ${route.url} declares no permission (config.permission)`)
+    for (const method of [route.method].flat()) if (method !== 'HEAD') adminRouteRegistry.set(`${method} ${route.url}`, permission)
+  })
+
   app.addHook('onRequest', async (request) => {
     if (!request.session) {
       throw new ApiError(401, 'unauthenticated', 'Sign in required', 'Sign in to continue.')
     }
     /* The role is read from the database, not the session: a session carries
-       the role it was created with for 30 days, so a demoted member of staff
-       would otherwise keep admin access until it expired. */
-    const actor = await db.query.users.findFirst({ where: eq(users.id, request.session.userId), columns: { role: true } })
-    if (actor?.role !== 'admin') {
-      // 403, not 404: the caller is authenticated and simply lacks the role.
-      throw new ApiError(403, 'forbidden', 'Not permitted', 'This area is restricted to shop staff.')
+       the role it was created with for 30 days, so a demoted or deactivated
+       member of staff would otherwise keep access until it expired. */
+    const role = await activeStaffRole(request.session.userId)
+    // 403, not 404: the caller is authenticated and simply lacks the role.
+    if (!role) throw new ApiError(403, 'forbidden', 'Not permitted', 'This area is restricted to shop staff.')
+    /* Staff sessions also end after 12 hours without admin use, so a laptop
+       left signed in does not keep the shop open for the rest of the month. */
+    if (!(await touchStaffSession(request.cookies[SESSION_COOKIE], request.session))) {
+      request.session = null
+      throw new ApiError(401, 'session_idle', 'Signed out', 'You were signed out after 12 hours without activity. Sign in again.')
+    }
+    const permission = request.routeOptions.config?.permission
+    if (!permission || !can(role, permission)) {
+      const who = permission ? rolesWith(permission).map((r) => STAFF_ROLE_LABEL[r]).join(' or ') : ''
+      throw new ApiError(403, 'forbidden', 'Not permitted', who ? `Only a ${who} can do this.` : 'This action is not available to your role.')
     }
   })
 
@@ -132,10 +158,13 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(adminCustomerRoutes)
   await app.register(adminReportRoutes)
   await app.register(adminCartRoutes)
+  await app.register(adminStaffRoutes)
+  await app.register(adminInsightRoutes)
 
   app.get(
     '/admin/return-requests',
     {
+      config: { permission: 'returns.manage' },
       schema: {
         tags: ['Admin'], summary: 'Cancellation and return queue',
         querystring: z.object({ status: z.enum(['requested', 'approved', 'rejected', 'received']).optional() }),
@@ -187,6 +216,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/return-requests/:id',
     {
+      config: { permission: 'returns.manage' },
       schema: {
         tags: ['Admin'], summary: 'Review a cancellation or return request',
         description:
@@ -240,6 +270,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/admin/orders/:number',
     {
+      config: { permission: 'orders.update' },
       schema: {
         tags: ['Admin'],
         summary: 'Advance an order',
@@ -346,6 +377,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/orders/:number/invoice',
     {
+      config: { permission: 'orders.view' },
       schema: {
         tags: ['Admin'],
         summary: 'GST invoice for an order',
@@ -367,6 +399,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/config',
     {
+      config: { permission: 'system.status' },
       schema: {
         tags: ['Admin'],
         summary: 'What this deployment can actually do',

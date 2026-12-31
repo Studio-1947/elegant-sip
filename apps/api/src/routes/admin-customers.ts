@@ -1,14 +1,15 @@
-import { and, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
-import { paiseSchema, problemSchema } from '@elegantsip/shared'
+import { STAFF_ROLES, USER_ROLES, paiseSchema, problemSchema } from '@elegantsip/shared'
+import { effectiveRole } from '../lib/staff.js'
 import { db } from '../db/client.js'
 import { contactMessages, newsletterSubscribers, orders, savedAddresses, users } from '../db/schema-commerce.js'
 import { ApiError } from '../lib/problem.js'
 
 /* ────────────────────────────────────────────────────────────────────────────
- * Admin — people: customer accounts and their orders, staff access, the
- * contact-form inbox and newsletter sign-ups.
+ * Admin — people: customer accounts and their orders, the contact-form inbox
+ * and newsletter sign-ups. Staff access is managed in admin-staff.ts.
  *
  * Registered inside admin.ts, so the admin role check and audit log cover it.
  * Password hashes, MFA secrets and recovery codes are never returned.
@@ -29,7 +30,8 @@ const customerRow = z.object({
   name: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
-  role: z.enum(['customer', 'admin']),
+  /** Effective role: deactivated staff read as `customer`. */
+  role: z.enum(USER_ROLES),
   emailVerified: z.boolean(),
   mfaEnabled: z.boolean(),
   createdAt: z.iso.datetime(),
@@ -58,13 +60,14 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/customers',
     {
+      config: { permission: 'customers.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Customer accounts',
         description: 'Newest first. Guest orders have no account; find them by email in the order search.',
         querystring: pageSchema.extend({
           q: z.string().trim().max(120).optional().describe('Name, email or phone'),
-          role: z.enum(['customer', 'admin']).optional(),
+          role: z.enum([...USER_ROLES, 'staff']).optional().describe('`staff` = any active staff role'),
         }),
         response: { 200: z.object({ customers: z.array(customerRow), total: z.number().int() }) },
       },
@@ -72,7 +75,9 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => {
       const { q, role, limit, offset } = request.query
       const where: SQL[] = []
-      if (role) where.push(eq(users.role, role))
+      if (role === 'staff') where.push(inArray(users.role, [...STAFF_ROLES]), isNull(users.staffDeactivatedAt))
+      else if (role === 'customer') where.push(or(eq(users.role, 'customer'), isNotNull(users.staffDeactivatedAt))!)
+      else if (role) where.push(eq(users.role, role), isNull(users.staffDeactivatedAt))
       if (q) where.push(or(ilike(users.name, likeTerm(q)), ilike(users.email, likeTerm(q)), ilike(users.phone, likeTerm(q)))!)
       const filter = where.length ? and(...where) : undefined
       const [rows, [{ total }]] = await Promise.all([
@@ -83,6 +88,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
             email: users.email,
             phone: users.phone,
             role: users.role,
+            staffDeactivatedAt: users.staffDeactivatedAt,
             emailVerifiedAt: users.emailVerifiedAt,
             mfaEnabledAt: users.mfaEnabledAt,
             createdAt: users.createdAt,
@@ -104,7 +110,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
             name: r.name,
             email: r.email,
             phone: r.phone,
-            role: r.role,
+            role: effectiveRole(r),
             emailVerified: r.emailVerifiedAt !== null,
             mfaEnabled: r.mfaEnabledAt !== null,
             createdAt: r.createdAt.toISOString(),
@@ -120,6 +126,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/customers/:id',
     {
+      config: { permission: 'customers.view' },
       schema: {
         tags: ['Admin'],
         summary: 'One customer: account, saved addresses and every order',
@@ -153,7 +160,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
         name: user.name,
         email: user.email,
         phone: user.phone,
-        role: user.role,
+        role: effectiveRole(user),
         emailVerified: user.emailVerifiedAt !== null,
         mfaEnabled: user.mfaEnabledAt !== null,
         createdAt: user.createdAt.toISOString(),
@@ -166,42 +173,10 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   )
 
-  app.patch(
-    '/admin/customers/:id/role',
-    {
-      schema: {
-        tags: ['Admin'],
-        summary: 'Give or take away staff access',
-        description:
-          'Staff (`admin`) can use the whole staff page. You cannot change your own access, and the last member of staff cannot be removed. Takes effect on their next request.',
-        params: z.object({ id: z.string().uuid() }),
-        body: z.object({ role: z.enum(['customer', 'admin']) }),
-        response: { 200: z.object({ id: z.string().uuid(), role: z.enum(['customer', 'admin']) }), 404: problemSchema, 409: problemSchema },
-      },
-    },
-    async (request) => {
-      if (request.params.id === request.session?.userId) {
-        throw ApiError.conflict('own_role', 'You cannot change your own access. Ask another member of staff.')
-      }
-      const role = request.body.role
-      return db.transaction(async (tx) => {
-        // Serialise role changes so two staff demoting each other cannot leave nobody.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('admin_role_change'))`)
-        const [user] = await tx.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, request.params.id)).for('update')
-        if (!user) throw ApiError.notFound('That customer')
-        if (user.role === 'admin' && role === 'customer') {
-          const [{ admins }] = await tx.select({ admins: count() }).from(users).where(eq(users.role, 'admin'))
-          if (admins <= 1) throw ApiError.conflict('last_admin', 'This is the last staff account. Add another before removing it.')
-        }
-        await tx.update(users).set({ role, updatedAt: new Date() }).where(eq(users.id, user.id))
-        return { id: user.id, role }
-      })
-    },
-  )
-
   app.get(
     '/admin/contact-messages',
     {
+      config: { permission: 'messages.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Contact-form messages',
@@ -250,6 +225,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/newsletter-subscribers',
     {
+      config: { permission: 'data.export' },
       schema: {
         tags: ['Admin'],
         summary: 'Newsletter sign-ups',

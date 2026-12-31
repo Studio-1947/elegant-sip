@@ -6,7 +6,8 @@ import { formatShortDate } from '../../lib/dates'
 import { cardClass, errorText, inputClass, labelClass, primaryButton, quietButton } from './adminUi'
 import { useFeedback } from './ui/Feedback'
 import Modal from './ui/Modal'
-import { Empty, Spinner } from './ui/controls'
+import { Empty, LoadFailed, Spinner } from './ui/controls'
+import { useCan } from './permissions'
 
 /* ────────────────────────────────────────────────────────────────────────────
  * The order queue: searched, filtered and paged on the server, so it works the
@@ -75,6 +76,7 @@ export default function OrdersPanel({
   onChanged: () => void
   onOpen: (number: string) => void
 }) {
+  const canExport = useCan()('data.export')
   const { toast } = useFeedback()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -92,6 +94,7 @@ export default function OrdersPanel({
   const [cancelReason, setCancelReason] = useState('')
   const [notify, setNotify] = useState(true)
   const [exporting, setExporting] = useState(false)
+  const [failure, setFailure] = useState<{ key: string; text: string } | null>(null)
 
   // Search waits for typing to pause; any filter change goes back to page one.
   useEffect(() => {
@@ -109,10 +112,13 @@ export default function OrdersPanel({
     (forKey: string) =>
       api.admin
         .listOrders({ status: filter || undefined, q: q || undefined, from: from || undefined, to: to || undefined, limit: PAGE, offset })
-        .then((r) => setPage({ orders: r.orders, total: r.total }))
-        .catch((cause) => toast({ tone: 'error', text: errorText(cause, 'Could not load orders.') }))
+        .then((r) => {
+          setPage({ orders: r.orders, total: r.total })
+          setFailure(null)
+        })
+        .catch((cause) => setFailure({ key: forKey, text: errorText(cause, 'Could not load orders.') }))
         .finally(() => setLoadedKey(forKey)),
-    [filter, q, from, to, offset, toast],
+    [filter, q, from, to, offset],
   )
 
   useEffect(() => {
@@ -161,8 +167,8 @@ export default function OrdersPanel({
   const orders = page?.orders ?? []
   return (
     <section>
-      <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
-        <label className={labelClass}>
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+        <label className={`${labelClass} col-span-2 sm:col-span-1`}>
           Search
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order number, email, name, phone or PIN" className={inputClass} type="search" />
         </label>
@@ -174,9 +180,11 @@ export default function OrdersPanel({
           To
           <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setOffset(0) }} className={inputClass} />
         </label>
-        <button onClick={() => void exportCsv()} disabled={exporting} className={quietButton}>
-          {exporting ? <Spinner className="h-3.5 w-3.5" /> : '⇩'} Export CSV
-        </button>
+        {canExport && (
+          <button onClick={() => void exportCsv()} disabled={exporting} className={`${quietButton} col-span-2 sm:col-span-1`}>
+            {exporting ? <Spinner className="h-3.5 w-3.5" /> : '⇩'} Export CSV
+          </button>
+        )}
       </div>
 
       <div className="no-scrollbar -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -210,7 +218,16 @@ export default function OrdersPanel({
         </p>
       )}
 
-      {loading && !page ? (
+      {failure?.key === key ? (
+        <LoadFailed
+          text={failure.text}
+          onRetry={() => {
+            setFailure(null)
+            setLoadedKey(null)
+            void load(key)
+          }}
+        />
+      ) : loading && !page ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="skeleton h-20 rounded-2xl" />

@@ -47,6 +47,7 @@ export const adminCatalogueRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/products',
     {
+      config: { permission: 'products.view' },
       schema: {
         tags: ['Admin'],
         summary: 'Every product, for staff',
@@ -111,6 +112,7 @@ export const adminCatalogueRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/admin/offers/preview',
     {
+      config: { permission: 'offers.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'Preview ending offers',
@@ -129,6 +131,7 @@ export const adminCatalogueRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/admin/offers',
     {
+      config: { permission: 'offers.manage' },
       schema: {
         tags: ['Admin'],
         summary: 'End offers',
